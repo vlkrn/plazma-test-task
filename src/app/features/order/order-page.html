@@ -1,0 +1,29 @@
+<h1 class="title">Заявка №{{ number() }}</h1>
+
+@if (store.order(); as order) {
+  <div class="layout">
+    <app-status-card class="card status" [order]="order" />
+    <app-order-summary class="card summary" [order]="order" />
+    <app-item-list class="card items" [order]="order" />
+    <app-payer-details class="card payer" [payer]="order.payer" />
+  </div>
+} @else {
+  @switch (store.loadState()) {
+    @case ('error') {
+      <section class="card message" role="alert">
+        <h2 class="message-title">Не удалось загрузить заявку</h2>
+        <p>Проверьте подключение к интернету и попробуйте ещё раз.</p>
+        <button matButton="filled" type="button" (click)="store.reload()">Повторить</button>
+      </section>
+    }
+    @case ('notFound') {
+      <section class="card message">
+        <h2 class="message-title">Заявка не найдена</h2>
+        <p>Проверьте номер в адресе страницы.</p>
+      </section>
+    }
+    @default {
+      <p class="card message" role="status">Загружаем заявку…</p>
+    }
+  }
+}

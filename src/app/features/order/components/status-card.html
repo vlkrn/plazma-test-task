@@ -1,0 +1,50 @@
+<section aria-labelledby="status-title">
+  <h2 id="status-title" class="title">{{ status().title }}</h2>
+  <p class="explanation">{{ status().explanation }}</p>
+
+  @if (order().stage === 'matching') {
+    <!-- Один сегмент — одна позиция заявки. То же самое сказано текстом выше. -->
+    <div class="progress" aria-hidden="true">
+      @for (item of order().items; track item.id) {
+        <span class="segment" [class.segment-matched]="item.status === 'matched'"></span>
+      }
+    </div>
+  }
+
+  <dl class="facts">
+    <div class="fact" [class.fact-required]="status().actionRequired">
+      <dt>{{ status().actionRequired ? 'Нужно ваше действие' : 'Ваши действия' }}</dt>
+      <dd>{{ status().action }}</dd>
+    </div>
+    @if (status().next; as next) {
+      <div class="fact">
+        <dt>Что дальше</dt>
+        <dd>{{ next }}</dd>
+      </div>
+    }
+  </dl>
+</section>
+
+<section class="stages" aria-labelledby="stages-title">
+  <h3 id="stages-title" class="stages-title">Этапы заявки</h3>
+  <ol class="steps">
+    @for (step of steps(); track step.stage) {
+      <li
+        class="step"
+        [attr.data-state]="step.state"
+        [attr.aria-current]="step.state === 'current' ? 'step' : null"
+      >
+        <span class="marker">
+          @if (step.state === 'done') {
+            <app-icon name="check" />
+          }
+        </span>
+        <span class="step-text">
+          <span class="step-label">{{ step.label }}</span>
+          <span class="step-state">{{ stepStateLabels[step.state] }}</span>
+        </span>
+      </li>
+    }
+  </ol>
+  <p class="payment">{{ payment() }}</p>
+</section>

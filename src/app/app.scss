@@ -1,11 +1,27 @@
+.header {
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.brand,
 .page {
   max-width: 80rem;
   margin-inline: auto;
-  padding: 1.5rem 1rem;
+  padding-inline: var(--space-4);
 }
 
-.title {
-  margin: 0;
-  font-size: 1.75rem;
-  line-height: 1.25;
+.brand {
+  padding-block: var(--space-3);
+  font-weight: 600;
+}
+
+.page {
+  padding-block: var(--space-5) var(--space-8);
+}
+
+@media (width >= 600px) {
+  .brand,
+  .page {
+    padding-inline: var(--space-6);
+  }
 }

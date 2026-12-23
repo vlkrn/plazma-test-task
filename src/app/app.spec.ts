@@ -9,6 +9,6 @@ describe('App', () => {
     await fixture.whenStable();
 
     const host = fixture.nativeElement as HTMLElement;
-    expect(host.querySelector('h1')?.textContent).toBe('Кабинет покупателя');
+    expect(host.querySelector('header')?.textContent.trim()).toBe('Кабинет покупателя');
   });
 });

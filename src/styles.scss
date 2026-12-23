@@ -3,6 +3,35 @@
 :root {
   color-scheme: light;
 
+  /* Цвета: спокойная сине-серая гамма, акцент — только для действий и текущего этапа. */
+  --color-page: #f3f6f9;
+  --color-surface: #fff;
+  --color-surface-muted: #f6f8fb;
+  --color-text: #14202e;
+  --color-text-muted: #4a5a6c;
+  --color-border: #d9e1ea;
+  --color-border-strong: #8494a6;
+  --color-accent: #0b5a9d;
+  --color-accent-strong: #08457a;
+  --color-accent-soft: #e8f1fa;
+  --color-success: #1b6b45;
+  --color-success-soft: #e6f4ec;
+  --color-action: #8a4b00;
+  --color-action-soft: #fdf1dc;
+  --color-neutral-soft: #e9eef3;
+
+  /* Отступы с шагом 4 px. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --radius-card: 0.75rem;
+  --radius-control: 0.5rem;
+  --font-small: 0.875rem;
+
   @include mat.theme(
     (
       color: mat.$azure-palette,
@@ -11,6 +40,29 @@
         brand-family: "'Golos Text Variable', sans-serif",
       ),
       density: 0,
+    )
+  );
+  @include mat.theme-overrides(
+    (
+      primary: #0b5a9d,
+      on-primary: #fff,
+      surface: #fff,
+      on-surface: #14202e,
+      on-surface-variant: #4a5a6c,
+      outline: #8494a6,
+      outline-variant: #d9e1ea,
+    )
+  );
+  @include mat.button-overrides(
+    (
+      filled-container-height: 3rem,
+      filled-container-shape: 0.5rem,
+      filled-label-text-size: 1rem,
+      filled-label-text-weight: 600,
+      outlined-container-height: 3rem,
+      outlined-container-shape: 0.5rem,
+      outlined-label-text-size: 1rem,
+      outlined-label-text-weight: 600,
     )
   );
 }
@@ -24,9 +76,50 @@
 body {
   margin: 0;
   min-height: 100dvh;
-  background: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
+  background: var(--color-page);
+  color: var(--color-text);
   font-family: 'Golos Text Variable', sans-serif;
   font-size: 1rem;
   line-height: 1.5;
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+ol,
+ul {
+  margin: 0;
+}
+
+/* Кнопки Material сбрасывают обводку классом, поэтому для них нужен более точный селектор. */
+:focus-visible,
+.mat-mdc-button-base.mat-mdc-button-base:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.card {
+  padding: var(--space-5) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+@media (width >= 600px) {
+  .card {
+    padding: var(--space-6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

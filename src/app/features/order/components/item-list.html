@@ -1,0 +1,57 @@
+<div class="heading">
+  <h2 id="items-title" class="title">Товары</h2>
+  <p class="count">Подобрано {{ matchedCount() }} из {{ rows().length }}</p>
+</div>
+
+<!-- Роли указаны явно: на телефоне строки становятся карточками, а display: grid их сбрасывает. -->
+<table class="table" role="table" aria-labelledby="items-title">
+  <thead class="head" role="rowgroup">
+    <tr role="row">
+      <th role="columnheader" scope="col">№</th>
+      <th role="columnheader" scope="col">Вы просили и что мы предлагаем</th>
+      <th role="columnheader" scope="col" class="number">Кол-во</th>
+      <th role="columnheader" scope="col" class="number">Цена</th>
+      <th role="columnheader" scope="col" class="number">Сумма</th>
+      <th role="columnheader" scope="col" class="eta-column">Срок отгрузки</th>
+    </tr>
+  </thead>
+  <tbody role="rowgroup">
+    @for (row of rows(); track row.id) {
+      <tr class="row" role="row" [class.row-open]="row.status !== 'matched'">
+        <td class="id" role="cell"><span class="id-prefix">Позиция </span>{{ row.id }}</td>
+        <td class="names" role="cell">
+          <p class="label">Вы просили</p>
+          <p class="requested">{{ row.requestedName | keepUnits }}</p>
+          @if (row.offer; as offer) {
+            <p class="label label-offer">Мы предлагаем</p>
+            <p class="offered">{{ offer.name | keepUnits }}</p>
+            <p class="meta">Артикул {{ offer.sku }}</p>
+          }
+          @if (row.status !== 'matched') {
+            <app-badge class="status" tone="progress">{{ row.view.label }}</app-badge>
+          }
+          @if (row.eta) {
+            <p class="meta eta-inline">Отгрузка: {{ row.eta }}</p>
+          }
+        </td>
+        <td class="number quantity" role="cell">
+          <span class="cell-label">Количество</span>
+          <span class="nowrap">{{ row.quantity }} {{ row.unit }}</span>
+        </td>
+        @if (row.offer && row.status === 'matched') {
+          <td class="number price" role="cell">
+            <span class="cell-label">Цена</span>
+            <span class="nowrap">{{ row.offer.unitPriceKopecks | money }}</span>
+          </td>
+          <td class="number sum" role="cell">
+            <span class="cell-label">Сумма</span>
+            <strong class="nowrap">{{ row.offer.lineTotalKopecks | money }}</strong>
+          </td>
+          <td class="eta-column" role="cell">{{ row.eta ?? 'Уточняется' }}</td>
+        } @else {
+          <td class="price-note" role="cell" colspan="3">{{ row.view.priceNote }}</td>
+        }
+      </tr>
+    }
+  </tbody>
+</table>

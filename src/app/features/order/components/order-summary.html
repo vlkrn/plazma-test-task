@@ -1,0 +1,30 @@
+<section aria-labelledby="total-title">
+  <h2 id="total-title" class="title">Итог</h2>
+  @if (total().kopecks !== null) {
+    <p class="amount">{{ total().kopecks! | money }}</p>
+  }
+  <p class="caption">{{ total().caption }}</p>
+  @if (total().note; as note) {
+    <p class="note">{{ note }}</p>
+  }
+</section>
+
+<section class="invoice" aria-labelledby="invoice-title">
+  <div class="heading">
+    <h2 id="invoice-title" class="title">Счёт</h2>
+    <app-badge [tone]="invoiceTone()">{{ invoice().label }}</app-badge>
+  </div>
+  <p class="hint">{{ invoice().hint }}</p>
+  @if (invoice().downloadable) {
+    <a
+      matButton="filled"
+      class="download"
+      [href]="order().invoice.url"
+      [download]="order().invoice.filename"
+    >
+      <app-icon name="download" />
+      Скачать счёт (PDF)
+    </a>
+    <p class="training">№ {{ order().invoice.number }}. {{ order().invoice.note }}</p>
+  }
+</section>
