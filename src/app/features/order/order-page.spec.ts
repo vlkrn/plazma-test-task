@@ -1,5 +1,6 @@
+import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Observable, of, throwError } from 'rxjs';
 import { routes } from '../../app.routes';
@@ -7,14 +8,17 @@ import { createOrder } from '../../core/order.fixture';
 import { Order } from '../../core/order.model';
 import { OrderRepository } from '../../core/order-repository';
 
-async function openPage(get: () => Observable<Order | null>): Promise<HTMLElement> {
+async function openPage(
+  get: () => Observable<Order | null> = () => of(createOrder()),
+  url = '/orders/853933',
+): Promise<HTMLElement> {
   TestBed.configureTestingModule({
     providers: [
       provideRouter(routes, withComponentInputBinding()),
       { provide: OrderRepository, useValue: { get, list: () => of([]) } },
     ],
   });
-  const harness = await RouterTestingHarness.create('/orders/853933');
+  const harness = await RouterTestingHarness.create(url);
   await harness.fixture.whenStable();
   return harness.fixture.nativeElement as HTMLElement;
 }
@@ -22,9 +26,19 @@ async function openPage(get: () => Observable<Order | null>): Promise<HTMLElemen
 const textOf = (element: Element | null | undefined) =>
   element?.textContent.replace(/\s+/g, ' ').trim() ?? '';
 
+const buttonByText = (root: ParentNode, text: string) =>
+  [...root.querySelectorAll('button')].find((button) => textOf(button) === text);
+
+/** Выбирает ответ по позиции: первый вариант — согласие, второй — отказ. */
+function answer(page: HTMLElement, itemId: number, accepted: boolean): void {
+  page
+    .querySelectorAll<HTMLInputElement>(`[data-decision="${itemId}"] input`)
+    [accepted ? 0 : 1].click();
+}
+
 describe('OrderPage', () => {
   it('показывает итог, счёт и все позиции', async () => {
-    const page = await openPage(() => of(createOrder()));
+    const page = await openPage();
 
     expect(textOf(page.querySelector('h1'))).toBe('Заявка №853933');
     expect(textOf(page.querySelector('app-order-summary'))).toContain('131 786 ₽');
@@ -35,7 +49,7 @@ describe('OrderPage', () => {
   });
 
   it('не показывает позицию 10 бесплатной', async () => {
-    const page = await openPage(() => of(createOrder()));
+    const page = await openPage();
     const row = textOf([...page.querySelectorAll('tbody tr')].at(-1));
 
     expect(row).toContain('Подбираем товар');
@@ -55,9 +69,86 @@ describe('OrderPage', () => {
     );
     expect(textOf(page)).toContain('Не удалось загрузить заявку');
 
-    page.querySelector('button')?.click();
+    buttonByText(page, 'Повторить')?.click();
     await vi.waitFor(() => {
       expect(textOf(page)).toContain('Подбираем товары');
     });
+  });
+});
+
+describe('Решение покупателя', () => {
+  const url = '/orders/853933?state=decision';
+  const status = (page: HTMLElement) => textOf(page.querySelector('app-status-card h2'));
+
+  it('согласование открывает оплату и попадает в адрес', async () => {
+    const page = await openPage(undefined, url);
+
+    buttonByText(page, 'Подходит всё')?.click();
+    answer(page, 10, true);
+    await vi.waitFor(() => {
+      expect(textOf(page.querySelector('app-decision-panel'))).toContain('131 786 ₽');
+    });
+    buttonByText(page, 'Согласовать предложение')?.click();
+
+    await vi.waitFor(() => {
+      expect(status(page)).toBe('Заказ согласован, можно оплачивать');
+      expect(TestBed.inject(Router).url).toContain('state=approved');
+    });
+  });
+
+  it('отказ возвращает заявку в подбор, убирает сумму и счёт', async () => {
+    const page = await openPage(undefined, url);
+
+    buttonByText(page, 'Подходит всё')?.click();
+    answer(page, 1, false);
+    answer(page, 10, true);
+    await vi.waitFor(() => {
+      expect(buttonByText(page, 'Вернуть на уточнение')).toBeDefined();
+    });
+    buttonByText(page, 'Вернуть на уточнение')?.click();
+
+    await vi.waitFor(() => {
+      expect(TestBed.inject(Router).url).toContain('state=revision');
+    });
+    const summary = textOf(page.querySelector('app-order-summary'));
+    expect(status(page)).toBe('Уточняем предложение');
+    expect(summary).toContain('115 482 ₽');
+    expect(summary).toContain('Неактуален');
+    expect(page.querySelector('a[download]')).toBeNull();
+  });
+
+  it('не отправляет неполный ответ и называет пропущенные позиции', async () => {
+    const page = await openPage(undefined, url);
+
+    buttonByText(page, 'Подходит всё')?.click();
+    buttonByText(page, 'Согласовать предложение')?.click();
+
+    await vi.waitFor(() => {
+      expect(textOf(page.querySelector('[role=alert]'))).toBe('Осталось ответить: позиция 10.');
+    });
+    expect(status(page)).toBe('Проверьте предложение');
+  });
+});
+
+describe('Отмена заявки', () => {
+  it('требует подтверждения', async () => {
+    const page = await openPage();
+    const heading = () => textOf(page.querySelector('app-status-card h2'));
+
+    buttonByText(page, 'Отменить заявку')?.click();
+    // До первого обновления кнопки диалога ещё не знают, что вернуть.
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(heading()).toBe('Подбираем товары');
+
+    const dialog = document.querySelector('app-cancel-dialog') ?? document;
+    buttonByText(dialog, 'Отменить заявку')?.click();
+    await vi.waitFor(() => {
+      expect(heading()).toBe('Заявка отменена');
+    });
+  });
+
+  it('недоступна после оплаты', async () => {
+    const page = await openPage(undefined, '/orders/853933?state=paid');
+    expect(buttonByText(page, 'Отменить заявку')).toBeUndefined();
   });
 });

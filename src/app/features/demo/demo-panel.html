@@ -1,0 +1,30 @@
+<details class="panel">
+  <summary class="summary">
+    <span class="name">Демо для проверяющего</span>
+    <span class="current">Состояние: {{ currentLabel() }}</span>
+  </summary>
+
+  <div class="content">
+    <p>Этой панели нет в настоящем кабинете. Выберите состояние заявки:</p>
+    <nav class="states" aria-label="Демо-состояния заявки">
+      @for (scenario of scenarios; track scenario.id) {
+        <a
+          class="state"
+          [routerLink]="[]"
+          [queryParams]="{ state: scenario.id }"
+          [attr.aria-current]="scenario.id === current() ? 'true' : null"
+          >{{ scenario.label }}</a
+        >
+      }
+    </nav>
+
+    @if (step(); as step) {
+      <p>Или сделайте следующий шаг за компанию, сохранив ответы покупателя:</p>
+      <button matButton="outlined" type="button" (click)="advanced.emit(step.result)">
+        {{ step.label }}
+      </button>
+    } @else if (order().stage === 'decision') {
+      <p>Следующий шаг за покупателем: ответьте по позициям ниже.</p>
+    }
+  </div>
+</details>

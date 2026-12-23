@@ -50,6 +50,33 @@
   margin-top: var(--space-2);
 }
 
+.quick {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.quick button {
+  width: 100%;
+}
+
+.proposal {
+  margin-top: var(--space-2);
+}
+
+.decision {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-1);
+  margin: var(--space-2) calc(-1 * var(--space-2)) 0;
+}
+
+.unanswered {
+  color: var(--color-action);
+  font-weight: 600;
+}
+
 .row-open .status {
   background: var(--color-surface);
 }
@@ -120,6 +147,19 @@
 }
 
 @media (width >= 600px) {
+  .quick {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+
+  .quick button {
+    width: auto;
+  }
+
+  .decision {
+    column-gap: var(--space-4);
+  }
+
   .table {
     display: table;
     width: 100%;

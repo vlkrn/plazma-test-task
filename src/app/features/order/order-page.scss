@@ -11,6 +11,15 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+.demo {
+  display: block;
+  margin-bottom: var(--space-5);
+}
+
+.cancel {
+  justify-self: start;
+}
+
 .message {
   display: grid;
   justify-items: start;
@@ -41,7 +50,9 @@
 
   .status,
   .items,
-  .payer {
+  .decision,
+  .payer,
+  .cancel {
     grid-column: 1;
   }
 
@@ -49,7 +60,7 @@
     position: sticky;
     top: var(--space-5);
     grid-column: 2;
-    grid-row: 1 / span 3;
+    grid-row: 1 / span 5;
   }
 }
 

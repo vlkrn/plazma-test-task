@@ -1,9 +1,9 @@
 import { Pipe, PipeTransform } from '@angular/core';
 
-/** Не даёт размеру оторваться от единицы при переносе: «3000 мм», «3 м». */
+/** Не даёт размеру оторваться от единицы при переносе: «3000 мм», «3 м», «DN110, 45°». */
 @Pipe({ name: 'keepUnits' })
 export class KeepUnitsPipe implements PipeTransform {
   transform(name: string): string {
-    return name.replace(/(\d) (?=мм|м(?![а-яё]))/g, '$1\u00a0');
+    return name.replace(/(\d) (?=мм|м(?![а-яё]))| (?=\d+°)/g, '$1\u00a0');
   }
 }

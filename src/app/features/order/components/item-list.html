@@ -1,7 +1,23 @@
 <div class="heading">
   <h2 id="items-title" class="title">Товары</h2>
-  <p class="count">Подобрано {{ matchedCount() }} из {{ rows().length }}</p>
+  <p class="count">
+    @if (order().stage === 'received') {
+      Позиций: {{ rows().length }}
+    } @else {
+      Подобрано {{ matchedCount() }} из {{ rows().length }}
+    }
+  </p>
 </div>
+
+@if (deciding()) {
+  <div class="quick">
+    <p>
+      Отметьте ответ у каждой позиции. «Подходит всё» примет сразу все предложенные товары, а по
+      ненайденным нужен отдельный ответ.
+    </p>
+    <button matButton="outlined" type="button" (click)="offersAccepted.emit()">Подходит всё</button>
+  </div>
+}
 
 <!-- Роли указаны явно: на телефоне строки становятся карточками, а display: grid их сбрасывает. -->
 <table class="table" role="table" aria-labelledby="items-title">
@@ -17,13 +33,15 @@
   </thead>
   <tbody role="rowgroup">
     @for (row of rows(); track row.id) {
-      <tr class="row" role="row" [class.row-open]="row.status !== 'matched'">
+      <tr class="row" role="row" [class.row-open]="highlighting() && row.status !== 'matched'">
         <td class="id" role="cell"><span class="id-prefix">Позиция </span>{{ row.id }}</td>
         <td class="names" role="cell">
           <p class="label">Вы просили</p>
           <p class="requested">{{ row.requestedName | keepUnits }}</p>
           @if (row.offer; as offer) {
-            <p class="label label-offer">Мы предлагаем</p>
+            <p class="label label-offer">
+              {{ row.status === 'rejected' ? 'Вы отказались' : 'Мы предлагаем' }}
+            </p>
             <p class="offered">{{ offer.name | keepUnits }}</p>
             <p class="meta">Артикул {{ offer.sku }}</p>
           }
@@ -32,6 +50,28 @@
           }
           @if (row.eta) {
             <p class="meta eta-inline">Отгрузка: {{ row.eta }}</p>
+          }
+          @if (row.status === 'notFound') {
+            <p class="proposal">Предлагаем оформить заказ без этой позиции.</p>
+          }
+          @if (deciding()) {
+            <mat-radio-group
+              class="decision"
+              [attr.data-decision]="row.id"
+              [attr.aria-label]="'Ваш ответ по позиции ' + row.id"
+              [value]="decisions().get(row.id)"
+              (change)="decided.emit({ itemId: row.id, accepted: $event.value === true })"
+            >
+              <mat-radio-button [value]="true">
+                {{ row.offer ? 'Подходит' : 'Заказать без неё' }}
+              </mat-radio-button>
+              <mat-radio-button [value]="false">
+                {{ row.offer ? 'Не подходит' : 'Искать дальше' }}
+              </mat-radio-button>
+            </mat-radio-group>
+            @if (showUnanswered() && !decisions().has(row.id)) {
+              <p class="unanswered">Выберите ответ</p>
+            }
           }
         </td>
         <td class="number quantity" role="cell">

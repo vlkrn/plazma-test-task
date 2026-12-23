@@ -1,0 +1,46 @@
+<h2 class="title">Ваш ответ</h2>
+
+<div class="result">
+  @if (summary().unanswered.length > 0) {
+    <p>Отвечено: {{ answeredCount() }} из {{ order().items.length }}.</p>
+  }
+  @if (hasRefusal()) {
+    <p>Вернём заявку в подбор, чтобы уточнить: {{ refused() }}.</p>
+    @if (summary().invoiceAffected) {
+      <p>
+        Без отклонённых товаров сумма составит
+        <strong class="amount">{{ summary().kopecks | money }}</strong>, а нынешний счёт станет
+        неактуальным.
+      </p>
+    }
+  } @else if (summary().unanswered.length === 0) {
+    <p>
+      Согласуем заказ на <strong class="amount">{{ summary().kopecks | money }}</strong> и откроем
+      счёт к оплате.
+    </p>
+  }
+</div>
+
+@if (hasRefusal()) {
+  <div class="field">
+    <label for="decision-comment">Что уточнить (необязательно)</label>
+    <textarea
+      #field
+      id="decision-comment"
+      rows="3"
+      maxlength="500"
+      [value]="comment()"
+      (input)="comment.set(field.value)"
+    ></textarea>
+  </div>
+}
+
+<div role="alert">
+  @if (showUnanswered() && summary().unanswered.length > 0) {
+    <p class="error">Осталось ответить: {{ unanswered() }}.</p>
+  }
+</div>
+
+<button matButton="filled" class="submit" type="button" (click)="submit()">
+  {{ hasRefusal() ? 'Вернуть на уточнение' : 'Согласовать предложение' }}
+</button>

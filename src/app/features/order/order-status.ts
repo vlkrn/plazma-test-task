@@ -117,6 +117,30 @@ export function isRevision(order: Order): boolean {
   return order.stage === 'matching' && order.revision !== null;
 }
 
+export interface DecisionSummary {
+  readonly unanswered: readonly OrderItem[];
+  readonly refused: readonly OrderItem[];
+  /** Сумма заказа с учётом отказов. */
+  readonly kopecks: number;
+  /** Отказ от товара со счётом делает этот счёт неактуальным. */
+  readonly invoiceAffected: boolean;
+}
+
+/** К чему приведут ответы, которые покупатель уже выбрал, но ещё не отправил. */
+export function summarizeDecisions(order: Order, decisions: Decisions): DecisionSummary {
+  const refused = order.items.filter((item) => decisions.get(item.id) === false);
+  const refusedKopecks = refused.reduce(
+    (sum, item) => sum + (item.offer?.lineTotalKopecks ?? 0),
+    0,
+  );
+  return {
+    unanswered: order.items.filter((item) => !decisions.has(item.id)),
+    refused,
+    kopecks: totalKopecks(order) - refusedKopecks,
+    invoiceAffected: refused.some((item) => item.status === 'matched'),
+  };
+}
+
 // --- Тексты для покупателя ------------------------------------------------------------------
 
 export const STAGE_LABELS: Readonly<Record<OrderStage, string>> = {
@@ -275,7 +299,7 @@ export function describeTotal(order: Order): TotalView {
     };
   }
   if (order.stage === 'cancelled') {
-    return { kopecks: null, caption: 'Заявка отменена', note: 'Платить не нужно.' };
+    return { kopecks: null, caption: 'Платить не нужно', note: null };
   }
 
   const priced = pricedItems(order).length;
@@ -380,7 +404,7 @@ export interface ItemStatusView {
   readonly priceNote: string | null;
 }
 
-export const ITEM_STATUS_VIEWS: Readonly<Record<ItemStatus, ItemStatusView>> = {
+const ITEM_STATUS_VIEWS: Readonly<Record<ItemStatus, ItemStatusView>> = {
   pending: { label: 'Подбираем товар', priceNote: 'Цена появится после подбора' },
   matched: { label: 'Подобрано', priceNote: null },
   notFound: { label: 'Товар не найден', priceNote: 'Не входит в сумму' },
@@ -388,8 +412,18 @@ export const ITEM_STATUS_VIEWS: Readonly<Record<ItemStatus, ItemStatusView>> = {
   excluded: { label: 'Не войдёт в заказ', priceNote: 'Не входит в сумму' },
 };
 
+export function describeItemStatus(status: ItemStatus, stage: OrderStage): ItemStatusView {
+  if (status === 'pending' && stage === 'received') {
+    return { label: 'Ждёт подбора', priceNote: 'Цена появится после подбора' };
+  }
+  if (status !== 'matched' && stage === 'cancelled') {
+    return { label: 'Подбор остановлен', priceNote: 'Без цены' };
+  }
+  return ITEM_STATUS_VIEWS[status];
+}
+
 /** «позиция 10» или «позиции 3, 10». */
-function listItems(items: readonly OrderItem[]): string {
+export function listItems(items: readonly OrderItem[]): string {
   const ids = items.map((item) => item.id).join(', ');
   return `${items.length > 1 ? 'позиции' : 'позиция'} ${ids}`;
 }

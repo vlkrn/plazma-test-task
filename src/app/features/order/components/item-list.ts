@@ -1,27 +1,54 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, ElementRef, computed, inject, input, output } from '@angular/core';
+import { MatButton } from '@angular/material/button';
+import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { MoneyPipe } from '../../../core/money';
 import { Order } from '../../../core/order.model';
 import { Badge } from '../../../shared/ui/badge';
 import { KeepUnitsPipe } from '../../../shared/ui/keep-units';
-import { ITEM_STATUS_VIEWS, pricedItems } from '../order-status';
+import { Decisions, describeItemStatus, pricedItems } from '../order-status';
+
+export interface ItemDecision {
+  readonly itemId: number;
+  readonly accepted: boolean;
+}
 
 @Component({
   selector: 'app-item-list',
-  imports: [Badge, KeepUnitsPipe, MoneyPipe],
+  imports: [Badge, KeepUnitsPipe, MatButton, MatRadioButton, MatRadioGroup, MoneyPipe],
   templateUrl: './item-list.html',
   styleUrl: './item-list.scss',
 })
 export class ItemList {
   readonly order = input.required<Order>();
+  readonly decisions = input<Decisions>(new Map());
+  /** Подсветить позиции без ответа. */
+  readonly showUnanswered = input(false);
+  readonly decided = output<ItemDecision>();
+  readonly offersAccepted = output();
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  protected readonly deciding = computed(() => this.order().stage === 'decision');
+  /** Нерешённые позиции выделяем, только пока по ним идёт работа. */
+  protected readonly highlighting = computed(() =>
+    ['matching', 'decision'].includes(this.order().stage),
+  );
 
   protected readonly matchedCount = computed(() => pricedItems(this.order()).length);
   protected readonly rows = computed(() =>
     this.order().items.map((item) => ({
       ...item,
-      view: ITEM_STATUS_VIEWS[item.status],
+      view: describeItemStatus(item.status, this.order().stage),
       eta: item.offer?.shippingEta ? formatEta(item.offer.shippingEta) : null,
     })),
   );
+
+  /** Переводит фокус на ответы по позиции; без номера — на первую. */
+  focusDecision(itemId = this.order().items[0].id): void {
+    this.host.nativeElement
+      .querySelector<HTMLInputElement>(`[data-decision="${itemId}"] input`)
+      ?.focus();
+  }
 }
 
 /** «2-3 рабочих» → «2–3 рабочих»: диапазон с тире и без разрыва перед словом. */

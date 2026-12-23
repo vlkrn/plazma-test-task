@@ -1,6 +1,9 @@
 <section aria-labelledby="status-title">
-  <h2 id="status-title" class="title">{{ status().title }}</h2>
-  <p class="explanation">{{ status().explanation }}</p>
+  <h2 #title id="status-title" class="title" tabindex="-1">{{ status().title }}</h2>
+  <p class="explanation">{{ status().explanation | keepUnits }}</p>
+  @if (comment()) {
+    <p class="comment"><span class="comment-label">Ваш комментарий:</span> {{ comment() }}</p>
+  }
 
   @if (order().stage === 'matching') {
     <!-- Один сегмент — одна позиция заявки. То же самое сказано текстом выше. -->
@@ -15,6 +18,13 @@
     <div class="fact" [class.fact-required]="status().actionRequired">
       <dt>{{ status().actionRequired ? 'Нужно ваше действие' : 'Ваши действия' }}</dt>
       <dd>{{ status().action }}</dd>
+      @if (order().stage === 'decision') {
+        <dd>
+          <button matButton="filled" class="review" type="button" (click)="reviewed.emit()">
+            Перейти к ответам
+          </button>
+        </dd>
+      }
     </div>
     @if (status().next; as next) {
       <div class="fact">

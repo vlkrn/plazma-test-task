@@ -1,13 +1,37 @@
-<h1 class="title">Заявка №{{ number() }}</h1>
-
 @if (store.order(); as order) {
+  @if (store.loaded(); as loaded) {
+    <app-demo-panel class="demo" [order]="order" [loaded]="loaded" (advanced)="apply($event)" />
+  }
+  <h1 class="title">Заявка №{{ order.number }}</h1>
   <div class="layout">
-    <app-status-card class="card status" [order]="order" />
+    <app-status-card class="card status" [order]="order" (reviewed)="reviewItems()" />
     <app-order-summary class="card summary" [order]="order" />
-    <app-item-list class="card items" [order]="order" />
+    <app-item-list
+      class="card items"
+      [order]="order"
+      [decisions]="store.decisions()"
+      [showUnanswered]="showUnanswered()"
+      (decided)="store.decide($event.itemId, $event.accepted)"
+      (offersAccepted)="store.acceptOffers()"
+    />
+    @if (order.stage === 'decision') {
+      <app-decision-panel
+        class="card decision"
+        [order]="order"
+        [decisions]="store.decisions()"
+        [showUnanswered]="showUnanswered()"
+        (submitted)="submitDecision(order, $event)"
+      />
+    }
     <app-payer-details class="card payer" [payer]="order.payer" />
+    @if (cancellable()) {
+      <button matButton="text" class="cancel" type="button" (click)="confirmCancel(order)">
+        Отменить заявку
+      </button>
+    }
   </div>
 } @else {
+  <h1 class="title">Заявка №{{ number() }}</h1>
   @switch (store.loadState()) {
     @case ('error') {
       <section class="card message" role="alert">

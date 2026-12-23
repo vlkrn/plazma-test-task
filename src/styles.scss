@@ -19,6 +19,7 @@
   --color-action: #8a4b00;
   --color-action-soft: #fdf1dc;
   --color-neutral-soft: #e9eef3;
+  --color-danger: #b3261e;
 
   /* Отступы с шагом 4 px. */
   --space-1: 0.25rem;
@@ -63,6 +64,23 @@
       outlined-container-shape: 0.5rem,
       outlined-label-text-size: 1rem,
       outlined-label-text-weight: 600,
+      text-container-height: 3rem,
+      text-container-shape: 0.5rem,
+      text-label-text-size: 1rem,
+    )
+  );
+  @include mat.radio-overrides(
+    (
+      label-text-size: 1rem,
+      state-layer-size: 2.75rem,
+    )
+  );
+  @include mat.dialog-overrides(
+    (
+      container-shape: 0.75rem,
+      supporting-text-color: #14202e,
+      supporting-text-size: 1rem,
+      supporting-text-line-height: 1.5,
     )
   );
 }
@@ -99,6 +117,11 @@ ul {
 .mat-mdc-button-base.mat-mdc-button-base:focus-visible {
   outline: 3px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+.mat-mdc-radio-button:has(:focus-visible) {
+  border-radius: var(--radius-control);
+  outline: 3px solid var(--color-accent);
 }
 
 .card {

@@ -29,6 +29,24 @@
   font-size: 1.0625rem;
 }
 
+.title:focus {
+  outline: none;
+}
+
+.comment {
+  margin-top: var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.comment-label {
+  color: var(--color-text-muted);
+}
+
+.review {
+  width: 100%;
+  margin-top: var(--space-3);
+}
+
 .progress {
   display: flex;
   gap: 0.1875rem;
@@ -157,6 +175,10 @@
 }
 
 @media (width >= 600px) {
+  .review {
+    width: auto;
+  }
+
   .title {
     font-size: 1.75rem;
   }
