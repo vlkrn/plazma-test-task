@@ -101,6 +101,23 @@ describe('Переходы', () => {
     expect(describeStatus(order).explanation).toContain('другого варианта не нашли');
   });
 
+  it('согласие заказать без позиции 10 действует, пока ищут замену другому товару', () => {
+    const order = submitDecision(decision, decide(8));
+
+    expect(itemStatus(order, 10)).toBe('excluded');
+    expect(describeStatus(order).explanation).toContain('позиция 8.');
+    expect(describeTotal(order).note).toBe(
+      'Позиция 8 уточняется и не входит в сумму. Итог может измениться.',
+    );
+  });
+
+  it('при повторном решении можно передумать насчёт позиции 10', () => {
+    const returned = requestDecision(submitDecision(decision, decide(8)));
+    expect(returned.items).toEqual(decision.items);
+
+    expect(itemStatus(submitDecision(returned, decide(10)), 10)).toBe('pending');
+  });
+
   it('требует ответа по каждой позиции', () => {
     expect(() => submitDecision(decision, new Map([[1, true]]))).toThrow('Нет решения');
   });

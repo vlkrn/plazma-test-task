@@ -1,12 +1,16 @@
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
-  // До появления списка заявок корень ведёт сразу на единственную учебную заявку.
-  { path: '', pathMatch: 'full', redirectTo: 'orders/853933' },
+  { path: '', pathMatch: 'full', redirectTo: 'orders' },
+  {
+    path: 'orders',
+    title: 'Мои заявки — Кабинет покупателя',
+    loadComponent: () => import('./features/orders-list/orders-list').then((m) => m.OrdersList),
+  },
   {
     path: 'orders/:number',
-    title: 'Заявка — Кабинет покупателя',
+    title: (route) => `Заявка №${route.params['number']} — Кабинет покупателя`,
     loadComponent: () => import('./features/order/order-page').then((m) => m.OrderPage),
   },
-  { path: '**', redirectTo: '' },
+  { path: '**', redirectTo: 'orders' },
 ];

@@ -32,6 +32,7 @@ export function startMatching(order: Order, items: readonly OrderItem[]): Order 
 /**
  * Компания закончила подбор и ждёт решения. Для ненайденных позиций предложения нет,
  * а отклонённые товары возвращаются в предложение: замены им не нашлось.
+ * Решение принимается заново целиком, поэтому спрашиваем и о ранее исключённых позициях.
  */
 export function requestDecision(order: Order): Order {
   return {
@@ -39,6 +40,7 @@ export function requestDecision(order: Order): Order {
     items: order.items.map((item): OrderItem => {
       switch (item.status) {
         case 'pending':
+        case 'excluded':
           return { ...item, status: 'notFound' };
         case 'rejected':
           return { ...item, status: 'matched' };
@@ -107,6 +109,11 @@ function statusAfterDecision(status: ItemStatus, accepted: boolean): ItemStatus 
 /** Позиции, которые входят в итог: товар предложен и не отклонён. */
 export function pricedItems(order: Order): readonly OrderItem[] {
   return order.items.filter((item) => item.status === 'matched');
+}
+
+/** Позиции, по которым ещё нет ни подходящего товара, ни согласия заказать без них. */
+function unresolvedItems(order: Order): readonly OrderItem[] {
+  return order.items.filter((item) => item.status !== 'matched' && item.status !== 'excluded');
 }
 
 export function totalKopecks(order: Order): number {
@@ -178,7 +185,7 @@ const NO_ACTION = 'Сейчас ничего делать не нужно.';
 
 export function describeStatus(order: Order): StatusView {
   const total = order.items.length;
-  const unresolved = order.items.filter((item) => item.status !== 'matched');
+  const unresolved = unresolvedItems(order);
 
   switch (order.stage) {
     case 'received':
@@ -303,7 +310,10 @@ export function describeTotal(order: Order): TotalView {
   }
 
   const priced = pricedItems(order).length;
-  const others = order.items.filter((item) => item.status !== 'matched');
+  const others =
+    order.stage === 'approved'
+      ? order.items.filter((item) => item.status !== 'matched')
+      : unresolvedItems(order);
   const kopecks = totalKopecks(order);
   const partial = `за ${priced} из ${order.items.length} позиций`;
 

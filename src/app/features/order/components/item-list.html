@@ -19,7 +19,7 @@
   </div>
 }
 
-<!-- Роли указаны явно: на телефоне строки становятся карточками, а display: grid их сбрасывает. -->
+<!-- Роли указаны явно: на телефоне строки становятся карточками, а смена display их сбрасывает. -->
 <table class="table" role="table" aria-labelledby="items-title">
   <thead class="head" role="rowgroup">
     <tr role="row">
@@ -33,7 +33,7 @@
   </thead>
   <tbody role="rowgroup">
     @for (row of rows(); track row.id) {
-      <tr class="row" role="row" [class.row-open]="highlighting() && row.status !== 'matched'">
+      <tr class="row" role="row" [class.row-open]="row.highlighted">
         <td class="id" role="cell"><span class="id-prefix">Позиция </span>{{ row.id }}</td>
         <td class="names" role="cell">
           <p class="label">Вы просили</p>

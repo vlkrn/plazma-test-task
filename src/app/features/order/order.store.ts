@@ -2,7 +2,8 @@ import { Injectable, computed, inject, linkedSignal, signal } from '@angular/cor
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Order } from '../../core/order.model';
 import { OrderRepository } from '../../core/order-repository';
-import { DEFAULT_SCENARIO, ScenarioId, applyScenario, scenarioOf } from '../demo/scenarios';
+import { DemoSession } from '../demo/demo-session';
+import { DEFAULT_SCENARIO, ScenarioId } from '../demo/scenarios';
 import { Decisions, pricedItems } from './order-status';
 
 export type LoadState = 'loading' | 'error' | 'notFound' | 'ready';
@@ -11,6 +12,7 @@ export type LoadState = 'loading' | 'error' | 'notFound' | 'ready';
 @Injectable()
 export class OrderStore {
   private readonly repository = inject(OrderRepository);
+  private readonly session = inject(DemoSession);
   private readonly number = signal<string | undefined>(undefined);
   private readonly scenario = signal<ScenarioId>(DEFAULT_SCENARIO);
 
@@ -29,14 +31,7 @@ export class OrderStore {
     Order | null
   >({
     source: () => ({ loaded: this.loaded(), scenario: this.scenario() }),
-    computation: ({ loaded, scenario }, previous) => {
-      if (!loaded) {
-        return null;
-      }
-      // После действия покупателя адрес догоняет заявку. Её ответы при этом нужно сохранить.
-      const order = previous?.source.loaded === loaded ? previous.value : null;
-      return order && scenarioOf(order) === scenario ? order : applyScenario(loaded, scenario);
-    },
+    computation: ({ loaded, scenario }) => (loaded ? this.session.resolve(loaded, scenario) : null),
   });
   readonly order = this.current.asReadonly();
 
@@ -72,6 +67,8 @@ export class OrderStore {
   }
 
   update(order: Order): void {
+    // Адрес обновится следом и найдёт в памяти эту же заявку вместе с ответами покупателя.
+    this.session.remember(order);
     this.current.set(order);
   }
 

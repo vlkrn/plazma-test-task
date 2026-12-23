@@ -96,8 +96,8 @@
 }
 
 .row {
-  display: grid;
-  grid-template-columns: auto auto 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-3) var(--space-5);
   padding-block: var(--space-4);
   border-bottom: 1px solid var(--color-border);
@@ -119,14 +119,14 @@
 }
 
 .id {
-  grid-column: 1 / -1;
+  flex: 0 0 100%;
   color: var(--color-text-muted);
   font-size: var(--font-small);
   font-weight: 600;
 }
 
 .names {
-  grid-column: 1 / -1;
+  flex: 0 0 100%;
 }
 
 .cell-label {
@@ -134,11 +134,12 @@
 }
 
 .sum {
+  margin-left: auto;
   text-align: right;
 }
 
 .price-note {
-  grid-column: 2 / -1;
+  flex: 1 1 9rem;
   align-self: end;
 }
 

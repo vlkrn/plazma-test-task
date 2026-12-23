@@ -1,0 +1,19 @@
+<h1 class="page-title">Мои заявки</h1>
+
+@if (orders(); as orders) {
+  <ul class="list">
+    @for (order of orders; track order.number) {
+      <li><app-order-card class="card" [order]="order" /></li>
+    } @empty {
+      <li class="card">Заявок пока нет. Когда вы отправите заявку, она появится здесь.</li>
+    }
+  </ul>
+} @else if (resource.error()) {
+  <section class="card message" role="alert">
+    <h2 class="message-title">Не удалось загрузить заявки</h2>
+    <p>Проверьте подключение к интернету и попробуйте ещё раз.</p>
+    <button matButton="filled" type="button" (click)="resource.reload()">Повторить</button>
+  </section>
+} @else {
+  <p class="card message" role="status">Загружаем заявки…</p>
+}

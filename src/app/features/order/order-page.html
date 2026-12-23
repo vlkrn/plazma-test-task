@@ -2,7 +2,10 @@
   @if (store.loaded(); as loaded) {
     <app-demo-panel class="demo" [order]="order" [loaded]="loaded" (advanced)="apply($event)" />
   }
-  <h1 class="title">Заявка №{{ order.number }}</h1>
+  <a class="back" routerLink="/orders" queryParamsHandling="preserve">
+    <app-icon name="back" />Все заявки</a
+  >
+  <h1 class="page-title">Заявка №{{ order.number }}</h1>
   <div class="layout">
     <app-status-card class="card status" [order]="order" (reviewed)="reviewItems()" />
     <app-order-summary class="card summary" [order]="order" />
@@ -31,7 +34,10 @@
     }
   </div>
 } @else {
-  <h1 class="title">Заявка №{{ number() }}</h1>
+  <a class="back" routerLink="/orders" queryParamsHandling="preserve">
+    <app-icon name="back" />Все заявки</a
+  >
+  <h1 class="page-title">Заявка №{{ number() }}</h1>
   @switch (store.loadState()) {
     @case ('error') {
       <section class="card message" role="alert">

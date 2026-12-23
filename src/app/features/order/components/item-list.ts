@@ -30,7 +30,7 @@ export class ItemList {
 
   protected readonly deciding = computed(() => this.order().stage === 'decision');
   /** Нерешённые позиции выделяем, только пока по ним идёт работа. */
-  protected readonly highlighting = computed(() =>
+  private readonly highlighting = computed(() =>
     ['matching', 'decision'].includes(this.order().stage),
   );
 
@@ -38,6 +38,7 @@ export class ItemList {
   protected readonly rows = computed(() =>
     this.order().items.map((item) => ({
       ...item,
+      highlighted: this.highlighting() && item.status !== 'matched' && item.status !== 'excluded',
       view: describeItemStatus(item.status, this.order().stage),
       eta: item.offer?.shippingEta ? formatEta(item.offer.shippingEta) : null,
     })),

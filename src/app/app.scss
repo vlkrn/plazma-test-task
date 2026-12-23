@@ -3,7 +3,7 @@
   background: var(--color-surface);
 }
 
-.brand,
+.bar,
 .page {
   max-width: 80rem;
   margin-inline: auto;
@@ -11,8 +11,12 @@
 }
 
 .brand {
-  padding-block: var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  color: inherit;
   font-weight: 600;
+  text-decoration: none;
 }
 
 .page {
@@ -20,7 +24,7 @@
 }
 
 @media (width >= 600px) {
-  .brand,
+  .bar,
   .page {
     padding-inline: var(--space-6);
   }

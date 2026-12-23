@@ -1,0 +1,41 @@
+<div class="heading">
+  <h2 class="number">
+    <a class="link" [routerLink]="['/orders', order().number]" queryParamsHandling="preserve"
+      >Заявка №{{ order().number }}</a
+    >
+  </h2>
+  <app-badge [tone]="status().tone">{{ stage() }}</app-badge>
+</div>
+
+<p class="action" [class.action-required]="status().actionRequired">
+  @if (status().actionRequired) {
+    <strong>Нужно ваше действие.</strong>
+  }
+  {{ status().action }}
+</p>
+
+<dl class="facts">
+  <div>
+    <dt>Товары</dt>
+    <dd>
+      @if (order().stage === 'received') {
+        Позиций: {{ order().items.length }}
+      } @else {
+        Подобрано {{ matchedCount() }} из {{ order().items.length }}
+      }
+    </dd>
+  </div>
+  <div>
+    <dt>Оплата</dt>
+    <dd>{{ payment() }}</dd>
+  </div>
+  <div>
+    <dt>Итог</dt>
+    <dd>
+      @if (total().kopecks !== null) {
+        <strong class="amount">{{ total().kopecks! | money }}</strong>
+      }
+      {{ total().caption }}
+    </dd>
+  </div>
+</dl>

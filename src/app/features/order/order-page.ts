@@ -11,8 +11,9 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Order } from '../../core/order.model';
+import { Icon } from '../../shared/ui/icon';
 import { DemoPanel } from '../demo/demo-panel';
 import { DEFAULT_SCENARIO, ScenarioId, parseScenario, scenarioOf } from '../demo/scenarios';
 import { CancelDialog } from './components/cancel-dialog';
@@ -26,7 +27,17 @@ import { OrderStore } from './order.store';
 
 @Component({
   selector: 'app-order-page',
-  imports: [DecisionPanel, DemoPanel, ItemList, MatButton, OrderSummary, PayerDetails, StatusCard],
+  imports: [
+    DecisionPanel,
+    DemoPanel,
+    Icon,
+    ItemList,
+    MatButton,
+    OrderSummary,
+    PayerDetails,
+    RouterLink,
+    StatusCard,
+  ],
   providers: [OrderStore],
   templateUrl: './order-page.html',
   styleUrl: './order-page.scss',
