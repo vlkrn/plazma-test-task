@@ -6,14 +6,8 @@ import { MoneyPipe } from '../../../../core/money';
 import { Decisions, Order } from '../../../../core/order.model';
 import { Badge } from '../../../../shared/ui/badge';
 import { KeepUnitsPipe } from '../../../../shared/ui/keep-units';
-import {
-  describeItemStatus,
-  describeProgress,
-  formatEta,
-  isAgreed,
-  isShipmentTracked,
-  pricedItems,
-} from '../../../../core/order-status';
+import { isAgreed, isShipmentTracked, pricedItems } from '../../../../core/order-status';
+import { describeItemStatus, describeProgress, formatEta } from '../../../../core/order-texts';
 
 export interface ItemDecision {
   readonly itemId: number;

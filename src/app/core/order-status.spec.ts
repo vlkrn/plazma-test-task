@@ -4,18 +4,13 @@ import {
   canCancel,
   cancelOrder,
   confirmPayment,
-  describeInvoice,
-  describeProgress,
-  describeStatus,
-  describeTotal,
   invoiceStatus,
   isRevision,
-  paymentLabel,
   requestDecision,
   shipItems,
-  stageSteps,
   submitDecision,
   totalKopecks,
+  waitingItems,
 } from './order-status';
 
 const FULL_TOTAL = 13_178_600;
@@ -93,17 +88,12 @@ describe('Переходы', () => {
 
     expect(order.stage).toBe('decision');
     expect(order.items).toEqual(decision.items);
-    expect(describeStatus(order).explanation).toContain('другого варианта не нашли');
   });
 
   it('согласие заказать без позиции 10 действует, пока ищут замену другому товару', () => {
     const order = submitDecision(decision, decide(8));
 
     expect(itemStatus(order, 10)).toBe('excluded');
-    expect(describeStatus(order).explanation).toContain('позиция 8.');
-    expect(describeTotal(order).note).toBe(
-      'Позиция 8 уточняется и не входит в сумму. Итог может измениться.',
-    );
   });
 
   it('при повторном решении можно передумать насчёт позиции 10', () => {
@@ -119,15 +109,12 @@ describe('Переходы', () => {
 
   it('оплата переводит заявку в отгрузку', () => {
     expect(paid).toMatchObject({ stage: 'shipping', payment: 'paid' });
-    expect(describeProgress(paid)).toBe('Отгружено 0 из 9');
+    expect(waitingItems(paid)).toHaveLength(9);
   });
 
   it('частичная отгрузка не завершает заявку и не меняет сумму', () => {
     expect(partlyShipped.stage).toBe('shipping');
-    expect(describeProgress(partlyShipped)).toBe('Отгружено 7 из 9');
-    expect(describeStatus(partlyShipped).explanation).toBe(
-      'Отгрузили 7 из 9. Ещё ждут отгрузки: позиции 8, 9.',
-    );
+    expect(waitingItems(partlyShipped).map((item) => item.id)).toEqual([8, 9]);
     expect(totalKopecks(partlyShipped)).toBe(FULL_TOTAL);
   });
 
@@ -181,80 +168,17 @@ describe('Переходы', () => {
 
 describe('Счёт', () => {
   it.each([
-    ['unavailable', received, false],
-    ['preliminary', matching, true],
-    ['preliminary', decision, true],
-    ['preliminary', submitDecision(decision, decide(10)), true],
-    ['outdated', submitDecision(decision, decide(1)), false],
-    ['payable', approved, true],
-    ['paid', paid, true],
-    ['paid', partlyShipped, true],
-    ['paid', completed, true],
-    ['void', cancelOrder(approved), false],
-  ] as const)('статус %s', (status, order, downloadable) => {
+    ['unavailable', received],
+    ['preliminary', matching],
+    ['preliminary', decision],
+    ['preliminary', submitDecision(decision, decide(10))],
+    ['outdated', submitDecision(decision, decide(1))],
+    ['payable', approved],
+    ['paid', paid],
+    ['paid', partlyShipped],
+    ['paid', completed],
+    ['void', cancelOrder(approved)],
+  ] as const)('статус %s', (status, order) => {
     expect(invoiceStatus(order)).toBe(status);
-    expect(describeInvoice(order).downloadable).toBe(downloadable);
-  });
-});
-
-describe('Тексты', () => {
-  it('действие требуется только при решении и ожидании оплаты', () => {
-    const required = [
-      received,
-      matching,
-      decision,
-      approved,
-      paid,
-      partlyShipped,
-      completed,
-      cancelOrder(matching),
-    ].map((order) => describeStatus(order).actionRequired);
-
-    expect(required).toEqual([false, false, true, true, false, false, false, false]);
-  });
-
-  it('объясняет, что итог может измениться', () => {
-    expect(describeTotal(matching)).toEqual({
-      kopecks: FULL_TOTAL,
-      caption: 'за 9 из 10 позиций',
-      note: 'Позиция 10 пока не оценена, итог может измениться.',
-    });
-  });
-
-  it('не показывает нулевую сумму до подбора', () => {
-    expect(describeTotal(received).kopecks).toBeNull();
-  });
-
-  it('согласует число, если не решено несколько позиций', () => {
-    const order = submitDecision(decision, decide(3, 10));
-
-    expect(describeTotal(order).note).toBe(
-      'Позиции 3, 10 уточняются и не входят в сумму. Итог может измениться.',
-    );
-  });
-
-  it('до согласования не говорит, что заявка не оплачена', () => {
-    expect(paymentLabel(matching)).toBe('Оплата пока не требуется');
-    expect(paymentLabel(approved)).toBe('Ожидает оплаты');
-  });
-
-  it('этапы показывают пройденное, текущее и будущее', () => {
-    const states = (order: Order) => stageSteps(order).map((step) => step.state);
-
-    expect(states(matching)).toEqual([
-      'done',
-      'current',
-      'upcoming',
-      'upcoming',
-      'upcoming',
-      'upcoming',
-    ]);
-    expect(states(approved).indexOf('current')).toBe(3);
-    expect(states(paid)).toEqual(['done', 'done', 'done', 'done', 'current', 'upcoming']);
-    expect(states(completed).every((state) => state === 'done')).toBe(true);
-    expect(stageSteps(cancelOrder(matching)).map((step) => step.stage)).toEqual([
-      'received',
-      'cancelled',
-    ]);
   });
 });

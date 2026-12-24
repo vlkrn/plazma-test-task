@@ -4,7 +4,8 @@ import { MoneyPipe, formatMoney } from '../../../../core/money';
 import { Order } from '../../../../core/order.model';
 import { Badge, BadgeTone } from '../../../../shared/ui/badge';
 import { Icon } from '../../../../shared/ui/icon';
-import { InvoiceStatus, describeInvoice, describeTotal } from '../../../../core/order-status';
+import { InvoiceStatus } from '../../../../core/order-status';
+import { describeInvoice, describeTotal } from '../../../../core/order-texts';
 
 const INVOICE_TONES: Readonly<Record<InvoiceStatus, BadgeTone>> = {
   unavailable: 'neutral',

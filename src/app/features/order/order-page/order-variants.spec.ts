@@ -8,13 +8,8 @@ import { Order, OrderItem } from '../../../core/order.model';
 import { OrderRepository } from '../../../core/order-repository';
 import { SCENARIOS, ScenarioId, applyScenario, scenarioOf } from '../../demo/scenarios';
 import { formatMoney } from '../../../core/money';
-import {
-  describeInvoice,
-  describeStatus,
-  describeTotal,
-  submitDecision,
-  totalKopecks,
-} from '../../../core/order-status';
+import { submitDecision, totalKopecks } from '../../../core/order-status';
+import { describeInvoice, describeStatus, describeTotal } from '../../../core/order-texts';
 
 /** Заявка другого состава: первые `matched` позиций подобраны, остальные ещё ищут. */
 function orderOf(matched: number, total: number): Order {

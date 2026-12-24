@@ -4,12 +4,11 @@ import { Order, OrderItem } from '../../../core/order.model';
 import { keepUnits } from '../../../shared/ui/keep-units';
 import {
   InvoiceStatus,
-  describeItemStatus,
-  formatEta,
   invoiceStatus,
   pricedItems,
   totalKopecks,
 } from '../../../core/order-status';
+import { describeItemStatus, formatEta } from '../../../core/order-texts';
 
 const TEXT = '#14202e';
 const TEXT_MUTED = '#4a5a6c';

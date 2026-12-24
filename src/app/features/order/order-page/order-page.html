@@ -23,7 +23,7 @@
         [decisions]="store.decisions()"
         [showUnanswered]="showUnanswered()"
         [locked]="store.sending()"
-        [request]="store.request()"
+        [sendState]="decisionRequest()"
         (submitted)="submitDecision(order, $event)"
       />
     }

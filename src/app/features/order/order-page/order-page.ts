@@ -23,7 +23,7 @@ import { OrderSummary } from '../components/order-summary/order-summary';
 import { PayerDetails } from '../components/payer-details/payer-details';
 import { StatusCard } from '../components/status-card/status-card';
 import { canCancel, summarizeDecisions } from '../../../core/order-status';
-import { OrderStore } from './order.store';
+import { ActionRequest, OrderStore } from './order.store';
 
 @Component({
   selector: 'app-order-page',
@@ -59,10 +59,8 @@ export class OrderPage {
     const order = this.store.order();
     return order !== null && canCancel(order);
   });
-  protected readonly cancelRequest = computed(() => {
-    const request = this.store.request();
-    return request?.action === 'cancel' ? request.state : null;
-  });
+  protected readonly decisionRequest = computed(() => this.requestState('decision'));
+  protected readonly cancelRequest = computed(() => this.requestState('cancel'));
   protected readonly showUnanswered = linkedSignal({
     source: this.store.order,
     computation: () => false,
@@ -101,6 +99,11 @@ export class OrderPage {
           void this.cancel();
         }
       });
+  }
+
+  private requestState(action: ActionRequest['action']): ActionRequest['state'] | null {
+    const request = this.store.request();
+    return request?.action === action ? request.state : null;
   }
 
   private async cancel(): Promise<void> {

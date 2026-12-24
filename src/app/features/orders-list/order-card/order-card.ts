@@ -9,7 +9,7 @@ import {
   describeStatus,
   describeTotal,
   paymentLabel,
-} from '../../../core/order-status';
+} from '../../../core/order-texts';
 
 @Component({
   selector: 'app-order-card',

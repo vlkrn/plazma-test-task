@@ -3,13 +3,8 @@ import { MatButton } from '@angular/material/button';
 import { Order } from '../../../../core/order.model';
 import { Icon } from '../../../../shared/ui/icon';
 import { KeepUnitsPipe } from '../../../../shared/ui/keep-units';
-import {
-  describeStatus,
-  isRevision,
-  paymentLabel,
-  pricedItems,
-  stageSteps,
-} from '../../../../core/order-status';
+import { isRevision, pricedItems } from '../../../../core/order-status';
+import { describeStatus, paymentLabel, stageSteps } from '../../../../core/order-texts';
 
 const STEP_STATE_LABELS = { done: 'пройден', current: 'текущий этап', upcoming: 'впереди' };
 
