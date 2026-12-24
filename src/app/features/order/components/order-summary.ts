@@ -40,12 +40,14 @@ export class OrderSummary {
     if (this.download() === 'pending') {
       return;
     }
+    // Пока загружается библиотека, заявка может измениться, а счёт нужен по той, что на экране.
+    const order = this.order();
     this.download.set('pending');
     try {
       // Библиотека PDF большая, поэтому загружается только при скачивании. injectAsync не подходит:
       // он запоминает неудачную загрузку, и повторить её после обрыва связи нельзя.
       const { InvoicePdf } = await import('../invoice-pdf');
-      await this.injector.get(InvoicePdf).download(this.order());
+      await this.injector.get(InvoicePdf).download(order);
       this.download.set('idle');
     } catch (error) {
       console.error('Не удалось сформировать счёт', error);
