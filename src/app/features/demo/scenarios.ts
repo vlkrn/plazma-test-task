@@ -3,9 +3,12 @@ import {
   cancelOrder,
   confirmPayment,
   isRevision,
+  pricedItems,
   requestDecision,
+  shipItems,
   startMatching,
   submitDecision,
+  waitingItems,
 } from '../order/order-status';
 
 /** Состояния для показа, доступные по ссылке `?state=`. */
@@ -16,6 +19,8 @@ export const SCENARIOS = [
   { id: 'revision', label: 'Уточнение' },
   { id: 'approved', label: 'Согласована' },
   { id: 'paid', label: 'Оплачена' },
+  { id: 'shipping', label: 'Отгружена частично' },
+  { id: 'completed', label: 'Завершена' },
   { id: 'cancelled', label: 'Отменена' },
 ] as const;
 
@@ -49,13 +54,22 @@ export function applyScenario(loaded: Order, scenario: ScenarioId): Order {
       return answer(loaded, true);
     case 'paid':
       return confirmPayment(answer(loaded, true));
+    case 'shipping':
+      return shipNextBatch(applyScenario(loaded, 'paid'));
+    case 'completed': {
+      const paid = applyScenario(loaded, 'paid');
+      return shipItems(
+        paid,
+        waitingItems(paid).map((item) => item.id),
+      );
+    }
     case 'cancelled':
       return cancelOrder(loaded);
   }
 }
 
 export function scenarioOf(order: Order): ScenarioId {
-  if (order.stage === 'approved' && order.payment === 'paid') {
+  if (order.stage === 'shipping' && waitingItems(order).length === pricedItems(order).length) {
     return 'paid';
   }
   return isRevision(order) ? 'revision' : order.stage;
@@ -77,9 +91,23 @@ export function nextCompanyStep(order: Order, loaded: Order): CompanyStep | null
       return { label: 'Вернуть предложение: замены нет', result: requestDecision(order) };
     case 'approved':
       return { label: 'Подтвердить оплату', result: confirmPayment(order) };
+    case 'paid':
+      return { label: 'Отгрузить первую партию', result: shipNextBatch(order) };
+    case 'shipping':
+      return { label: 'Отгрузить следующую партию', result: shipNextBatch(order) };
     default:
       return null;
   }
+}
+
+/** В одну партию попадают позиции с тем же сроком, что у первой неотгруженной. */
+function shipNextBatch(order: Order): Order {
+  const waiting = waitingItems(order);
+  const batch = waiting.filter((item) => item.offer?.shippingEta === waiting[0].offer?.shippingEta);
+  return shipItems(
+    order,
+    batch.map((item) => item.id),
+  );
 }
 
 /** Покупатель согласен с подобранными товарами; `withoutMissing` — и с заказом без ненайденных. */

@@ -6,7 +6,9 @@ const TRANSITIONS: Readonly<Record<OrderStage, readonly OrderStage[]>> = {
   received: ['matching', 'cancelled'],
   matching: ['decision', 'cancelled'],
   decision: ['approved', 'matching', 'cancelled'],
-  approved: ['cancelled'],
+  approved: ['shipping', 'cancelled'],
+  shipping: ['completed'],
+  completed: [],
   cancelled: [],
 };
 
@@ -14,7 +16,7 @@ const TRANSITIONS: Readonly<Record<OrderStage, readonly OrderStage[]>> = {
 export type Decisions = ReadonlyMap<number, boolean>;
 
 export function canMoveTo(order: Order, stage: OrderStage): boolean {
-  return order.payment !== 'paid' && TRANSITIONS[order.stage].includes(stage);
+  return TRANSITIONS[order.stage].includes(stage);
 }
 
 export function canCancel(order: Order): boolean {
@@ -72,12 +74,31 @@ export function submitDecision(order: Order, decisions: Decisions, comment = '')
     : { ...moveTo(order, 'matching'), revision: { comment: comment.trim() }, items };
 }
 
-/** Компания получила оплату. */
+/** Компания получила оплату и начинает готовить отгрузку. */
 export function confirmPayment(order: Order): Order {
   if (order.stage !== 'approved' || order.payment !== 'awaiting') {
     throw new Error(`Нельзя принять оплату заявки на этапе «${STAGE_LABELS[order.stage]}»`);
   }
-  return { ...order, payment: 'paid' };
+  return { ...moveTo(order, 'shipping'), payment: 'paid' };
+}
+
+/** Компания отгрузила партию. С отгрузкой последней позиции заявка завершается. */
+export function shipItems(order: Order, itemIds: readonly number[]): Order {
+  if (order.stage !== 'shipping') {
+    throw new Error(`Нельзя отгрузить товары на этапе «${STAGE_LABELS[order.stage]}»`);
+  }
+  const waiting = waitingItems(order);
+  if (itemIds.length === 0 || !itemIds.every((id) => waiting.some((item) => item.id === id))) {
+    throw new Error('В партии должны быть только позиции, которые ждут отгрузки');
+  }
+
+  const shipped = {
+    ...order,
+    items: order.items.map((item) =>
+      itemIds.includes(item.id) ? { ...item, shipped: true } : item,
+    ),
+  };
+  return waitingItems(shipped).length === 0 ? moveTo(shipped, 'completed') : shipped;
 }
 
 export function cancelOrder(order: Order): Order {
@@ -109,6 +130,21 @@ function statusAfterDecision(status: ItemStatus, accepted: boolean): ItemStatus 
 /** Позиции, которые входят в итог: товар предложен и не отклонён. */
 export function pricedItems(order: Order): readonly OrderItem[] {
   return order.items.filter((item) => item.status === 'matched');
+}
+
+/** Позиции заказа, которые ещё не отгружены. */
+export function waitingItems(order: Order): readonly OrderItem[] {
+  return pricedItems(order).filter((item) => !item.shipped);
+}
+
+/** Состав согласован и больше не меняется. */
+export function isAgreed(order: Order): boolean {
+  return ['approved', 'shipping', 'completed'].includes(order.stage);
+}
+
+/** Заказ оплачен, и у каждой позиции важно, отгружена ли она. */
+export function isShipmentTracked(order: Order): boolean {
+  return order.stage === 'shipping' || order.stage === 'completed';
 }
 
 /** Позиции, по которым ещё нет ни подходящего товара, ни согласия заказать без них. */
@@ -155,6 +191,8 @@ export const STAGE_LABELS: Readonly<Record<OrderStage, string>> = {
   matching: 'Подбор товаров',
   decision: 'Ваше решение',
   approved: 'Согласована',
+  shipping: 'Отгрузка',
+  completed: 'Завершена',
   cancelled: 'Отменена',
 };
 
@@ -166,6 +204,17 @@ export const PAYMENT_LABELS: Readonly<Record<PaymentStatus, string>> = {
 
 export function paymentLabel(order: Order): string {
   return order.stage === 'cancelled' ? 'Оплата не нужна' : PAYMENT_LABELS[order.payment];
+}
+
+/** Короткий счётчик того, что сейчас происходит с позициями. */
+export function describeProgress(order: Order): string {
+  const priced = pricedItems(order).length;
+  if (order.stage === 'received') {
+    return `Позиций: ${order.items.length}`;
+  }
+  return isShipmentTracked(order)
+    ? `Отгружено ${priced - waitingItems(order).length} из ${priced}`
+    : `Подобрано ${priced} из ${order.items.length}`;
 }
 
 export type StatusTone = 'progress' | 'action' | 'success' | 'neutral';
@@ -231,23 +280,47 @@ export function describeStatus(order: Order): StatusView {
       };
 
     case 'approved':
-      return order.payment === 'paid'
+      return {
+        tone: 'action',
+        title: 'Заказ согласован, можно оплачивать',
+        explanation: 'Состав и сумма заказа больше не изменятся.',
+        next: 'После оплаты начнётся отсчёт сроков отгрузки.',
+        action: 'Скачайте счёт и оплатите его.',
+        actionRequired: true,
+      };
+
+    case 'shipping': {
+      const ordered = pricedItems(order).length;
+      const waiting = waitingItems(order);
+      return waiting.length === ordered
         ? {
-            tone: 'success',
-            title: 'Оплата получена',
-            explanation: 'Заказ согласован и оплачен. Сроки отгрузки указаны у каждой позиции.',
-            next: 'Подготовим товары к отгрузке.',
+            tone: 'progress',
+            title: 'Оплата получена, готовим отгрузку',
+            explanation:
+              'Сроки указаны у каждой позиции. Если они различаются, товары могут уйти частями.',
+            next: 'Отгрузим товары и отметим это у каждой позиции.',
             action: NO_ACTION,
             actionRequired: false,
           }
         : {
-            tone: 'action',
-            title: 'Заказ согласован, можно оплачивать',
-            explanation: 'Состав и сумма заказа больше не изменятся.',
-            next: 'После оплаты начнётся отсчёт сроков отгрузки.',
-            action: 'Скачайте счёт и оплатите его.',
-            actionRequired: true,
+            tone: 'progress',
+            title: 'Часть заказа отгружена',
+            explanation: `Отгрузили ${ordered - waiting.length} из ${ordered}. Ещё ${waiting.length > 1 ? 'ждут' : 'ждёт'} отгрузки: ${listItems(waiting)}.`,
+            next: 'Отгрузим остальное, и заявка будет завершена.',
+            action: NO_ACTION,
+            actionRequired: false,
           };
+    }
+
+    case 'completed':
+      return {
+        tone: 'success',
+        title: 'Заявка завершена',
+        explanation: 'Заказ оплачен, все товары из него отгружены.',
+        next: null,
+        action: 'Больше ничего делать не нужно.',
+        actionRequired: false,
+      };
 
     case 'cancelled':
       return {
@@ -269,7 +342,14 @@ export interface StageStep {
   readonly state: StepState;
 }
 
-const MAIN_STAGES: readonly OrderStage[] = ['received', 'matching', 'decision', 'approved'];
+const MAIN_STAGES: readonly OrderStage[] = [
+  'received',
+  'matching',
+  'decision',
+  'approved',
+  'shipping',
+  'completed',
+];
 
 export function stageSteps(order: Order): readonly StageStep[] {
   // На каком этапе заявку отменили, в данных нет, поэтому показываем только достоверное.
@@ -279,7 +359,7 @@ export function stageSteps(order: Order): readonly StageStep[] {
   return stages.map((stage, index) => ({
     stage,
     label: STAGE_LABELS[stage],
-    state: stepState(index, current, order.payment === 'paid'),
+    state: stepState(index, current, order.stage === 'completed'),
   }));
 }
 
@@ -310,10 +390,9 @@ export function describeTotal(order: Order): TotalView {
   }
 
   const priced = pricedItems(order).length;
-  const others =
-    order.stage === 'approved'
-      ? order.items.filter((item) => item.status !== 'matched')
-      : unresolvedItems(order);
+  const others = isAgreed(order)
+    ? order.items.filter((item) => item.status !== 'matched')
+    : unresolvedItems(order);
   const kopecks = totalKopecks(order);
   const partial = `за ${priced} из ${order.items.length} позиций`;
 
@@ -323,7 +402,7 @@ export function describeTotal(order: Order): TotalView {
   const many = others.length > 1;
   const subject = capitalize(listItems(others));
 
-  if (order.stage === 'approved') {
+  if (isAgreed(order)) {
     return {
       kopecks,
       caption: partial,
@@ -397,7 +476,10 @@ export function invoiceStatus(order: Order): InvoiceStatus {
     case 'cancelled':
       return 'void';
     case 'approved':
-      return order.payment === 'paid' ? 'paid' : 'payable';
+      return 'payable';
+    case 'shipping':
+    case 'completed':
+      return 'paid';
     default:
       return order.items.some((item) => item.status === 'rejected') ? 'outdated' : 'preliminary';
   }
@@ -428,6 +510,9 @@ export function describeItemStatus(status: ItemStatus, stage: OrderStage): ItemS
   }
   if (status !== 'matched' && stage === 'cancelled') {
     return { label: 'Подбор остановлен', priceNote: 'Без цены' };
+  }
+  if (status === 'excluded' && (stage === 'shipping' || stage === 'completed')) {
+    return { ...ITEM_STATUS_VIEWS.excluded, label: 'Не вошла в заказ' };
   }
   return ITEM_STATUS_VIEWS[status];
 }

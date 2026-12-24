@@ -1,5 +1,6 @@
 /** Этап обработки заявки. Оплата сюда не входит: это отдельная ось. */
-export type OrderStage = 'received' | 'matching' | 'decision' | 'approved' | 'cancelled';
+export type OrderStage =
+  'received' | 'matching' | 'decision' | 'approved' | 'shipping' | 'completed' | 'cancelled';
 
 export type PaymentStatus = 'notRequired' | 'awaiting' | 'paid';
 
@@ -19,7 +20,10 @@ export interface OrderItem {
   readonly requestedName: string;
   readonly quantity: number;
   readonly unit: string;
+  /** Результат подбора. Отгрузка сюда не входит: подобранный товар может ещё ждать отправки. */
   readonly status: ItemStatus;
+  /** Позиция отгружается целиком; заказ может уходить частями. */
+  readonly shipped: boolean;
   readonly offer: Offer | null;
 }
 

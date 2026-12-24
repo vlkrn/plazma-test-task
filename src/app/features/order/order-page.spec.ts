@@ -130,6 +130,20 @@ describe('Решение покупателя', () => {
   });
 });
 
+describe('Отгрузка', () => {
+  it('показывает, что отгружено, а что ещё ждёт', async () => {
+    const page = await openPage(undefined, '/orders/853933?state=shipping');
+    const rows = [...page.querySelectorAll('tbody tr')].map(textOf);
+
+    expect(textOf(page.querySelector('app-item-list .count'))).toBe('Отгружено 7 из 9');
+    expect(rows[0]).toContain('Отгружено');
+    expect(rows[7]).toContain('Ожидает');
+    expect(rows[7]).toContain('5–7 рабочих дней после оплаты');
+    expect(rows[9]).toContain('Не вошла в заказ');
+    expect(rows[9]).not.toContain('Ожидает');
+  });
+});
+
 describe('Отмена заявки', () => {
   it('требует подтверждения', async () => {
     const page = await openPage();

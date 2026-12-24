@@ -1,12 +1,6 @@
 <div class="heading">
   <h2 id="items-title" class="title">Товары</h2>
-  <p class="count">
-    @if (order().stage === 'received') {
-      Позиций: {{ rows().length }}
-    } @else {
-      Подобрано {{ matchedCount() }} из {{ rows().length }}
-    }
-  </p>
+  <p class="count">{{ progress() }}</p>
 </div>
 
 @if (deciding()) {
@@ -24,11 +18,15 @@
   <thead class="head" role="rowgroup">
     <tr role="row">
       <th role="columnheader" scope="col">№</th>
-      <th role="columnheader" scope="col">Вы просили и что мы предлагаем</th>
+      <th role="columnheader" scope="col">
+        {{ agreed() ? 'Вы просили и что в заказе' : 'Вы просили и что мы предлагаем' }}
+      </th>
       <th role="columnheader" scope="col" class="number">Кол-во</th>
       <th role="columnheader" scope="col" class="number">Цена</th>
       <th role="columnheader" scope="col" class="number">Сумма</th>
-      <th role="columnheader" scope="col" class="eta-column">Срок отгрузки</th>
+      <th role="columnheader" scope="col" class="eta-column">
+        {{ shipmentTracked() ? 'Отгрузка' : 'Срок отгрузки' }}
+      </th>
     </tr>
   </thead>
   <tbody role="rowgroup">
@@ -40,7 +38,13 @@
           <p class="requested">{{ row.requestedName | keepUnits }}</p>
           @if (row.offer; as offer) {
             <p class="label label-offer">
-              {{ row.status === 'rejected' ? 'Вы отказались' : 'Мы предлагаем' }}
+              {{
+                row.status === 'rejected'
+                  ? 'Вы отказались'
+                  : agreed()
+                    ? 'В заказе'
+                    : 'Мы предлагаем'
+              }}
             </p>
             <p class="offered">{{ offer.name | keepUnits }}</p>
             <p class="meta">Артикул {{ offer.sku }}</p>
@@ -48,9 +52,13 @@
           @if (row.status !== 'matched') {
             <app-badge class="status" tone="progress">{{ row.view.label }}</app-badge>
           }
-          @if (row.eta) {
-            <p class="meta eta-inline">Отгрузка: {{ row.eta }}</p>
-          }
+          <div class="eta-inline">
+            @if (shipmentTracked() && row.status === 'matched') {
+              <ng-container [ngTemplateOutlet]="shipment" [ngTemplateOutletContext]="{ row }" />
+            } @else if (row.eta) {
+              <p class="meta">Отгрузка: {{ row.eta }}</p>
+            }
+          </div>
           @if (row.status === 'notFound') {
             <p class="proposal">Предлагаем оформить заказ без этой позиции.</p>
           }
@@ -87,7 +95,13 @@
             <span class="cell-label">Сумма</span>
             <strong class="nowrap">{{ row.offer.lineTotalKopecks | money }}</strong>
           </td>
-          <td class="eta-column" role="cell">{{ row.eta ?? 'Уточняется' }}</td>
+          <td class="eta-column" role="cell">
+            @if (shipmentTracked()) {
+              <ng-container [ngTemplateOutlet]="shipment" [ngTemplateOutletContext]="{ row }" />
+            } @else {
+              {{ row.eta ?? 'Уточняется' }}
+            }
+          </td>
         } @else {
           <td class="price-note" role="cell" colspan="3">{{ row.view.priceNote }}</td>
         }
@@ -95,3 +109,13 @@
     }
   </tbody>
 </table>
+
+<!-- На десктопе отгрузка стоит в своей колонке, на узких экранах — под названием товара. -->
+<ng-template #shipment let-row="row">
+  @if (row.shipped) {
+    <app-badge tone="success">Отгружено</app-badge>
+  } @else {
+    <app-badge>Ожидает</app-badge>
+    <p class="meta shipment-eta">{{ row.eta ?? 'Срок уточняется' }}</p>
+  }
+</ng-template>

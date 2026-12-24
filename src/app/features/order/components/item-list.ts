@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, ElementRef, computed, inject, input, output } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
@@ -5,7 +6,13 @@ import { MoneyPipe } from '../../../core/money';
 import { Order } from '../../../core/order.model';
 import { Badge } from '../../../shared/ui/badge';
 import { KeepUnitsPipe } from '../../../shared/ui/keep-units';
-import { Decisions, describeItemStatus, pricedItems } from '../order-status';
+import {
+  Decisions,
+  describeItemStatus,
+  describeProgress,
+  isAgreed,
+  isShipmentTracked,
+} from '../order-status';
 
 export interface ItemDecision {
   readonly itemId: number;
@@ -14,7 +21,15 @@ export interface ItemDecision {
 
 @Component({
   selector: 'app-item-list',
-  imports: [Badge, KeepUnitsPipe, MatButton, MatRadioButton, MatRadioGroup, MoneyPipe],
+  imports: [
+    Badge,
+    KeepUnitsPipe,
+    MatButton,
+    MatRadioButton,
+    MatRadioGroup,
+    MoneyPipe,
+    NgTemplateOutlet,
+  ],
   templateUrl: './item-list.html',
   styleUrl: './item-list.scss',
 })
@@ -34,7 +49,9 @@ export class ItemList {
     ['matching', 'decision'].includes(this.order().stage),
   );
 
-  protected readonly matchedCount = computed(() => pricedItems(this.order()).length);
+  protected readonly progress = computed(() => describeProgress(this.order()));
+  protected readonly agreed = computed(() => isAgreed(this.order()));
+  protected readonly shipmentTracked = computed(() => isShipmentTracked(this.order()));
   protected readonly rows = computed(() =>
     this.order().items.map((item) => ({
       ...item,

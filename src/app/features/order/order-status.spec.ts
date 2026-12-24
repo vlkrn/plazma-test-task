@@ -6,12 +6,14 @@ import {
   cancelOrder,
   confirmPayment,
   describeInvoice,
+  describeProgress,
   describeStatus,
   describeTotal,
   invoiceStatus,
   isRevision,
   paymentLabel,
   requestDecision,
+  shipItems,
   stageSteps,
   startMatching,
   submitDecision,
@@ -28,6 +30,8 @@ const received = createOrder({
 const decision = requestDecision(matching);
 const approved = submitDecision(decision, decide());
 const paid = confirmPayment(approved);
+const partlyShipped = shipItems(paid, [1, 2, 3, 4, 5, 6, 7]);
+const completed = shipItems(partlyShipped, [8, 9]);
 
 function decide(...rejectedIds: number[]): Decisions {
   return new Map(matching.items.map((item) => [item.id, !rejectedIds.includes(item.id)]));
@@ -122,28 +126,66 @@ describe('Переходы', () => {
     expect(() => submitDecision(decision, new Map([[1, true]]))).toThrow('Нет решения');
   });
 
+  it('оплата переводит заявку в отгрузку', () => {
+    expect(paid).toMatchObject({ stage: 'shipping', payment: 'paid' });
+    expect(describeProgress(paid)).toBe('Отгружено 0 из 9');
+  });
+
+  it('частичная отгрузка не завершает заявку и не меняет сумму', () => {
+    expect(partlyShipped.stage).toBe('shipping');
+    expect(describeProgress(partlyShipped)).toBe('Отгружено 7 из 9');
+    expect(describeStatus(partlyShipped).explanation).toBe(
+      'Отгрузили 7 из 9. Ещё ждут отгрузки: позиции 8, 9.',
+    );
+    expect(totalKopecks(partlyShipped)).toBe(FULL_TOTAL);
+  });
+
+  it('последняя партия завершает заявку, хотя позиция 10 в заказ не вошла', () => {
+    expect(completed).toMatchObject({ stage: 'completed', payment: 'paid' });
+    expect(completed.items.at(-1)).toMatchObject({ status: 'excluded', shipped: false });
+    expect(totalKopecks(completed)).toBe(FULL_TOTAL);
+  });
+
+  it('отгрузить можно только оплаченные позиции заказа и только один раз', () => {
+    for (const order of [
+      received,
+      matching,
+      decision,
+      approved,
+      completed,
+      cancelOrder(matching),
+    ]) {
+      expect(() => shipItems(order, [1])).toThrow('Нельзя отгрузить');
+    }
+    for (const batch of [[], [10], [1, 8]]) {
+      expect(() => shipItems(partlyShipped, batch)).toThrow('ждут отгрузки');
+    }
+  });
+
   it('отмена доступна только до оплаты', () => {
     for (const order of [received, matching, decision, approved]) {
       expect(cancelOrder(order)).toMatchObject({ stage: 'cancelled', payment: 'notRequired' });
     }
-    expect(canCancel(paid)).toBe(false);
-    expect(() => cancelOrder(paid)).toThrow('Недопустимый переход');
+    for (const order of [paid, partlyShipped, completed]) {
+      expect(canCancel(order)).toBe(false);
+      expect(() => cancelOrder(order)).toThrow('Недопустимый переход');
+    }
     expect(() => cancelOrder(cancelOrder(matching))).toThrow('Недопустимый переход');
   });
 
   it('запрещает остальные переходы', () => {
     const cancelled = cancelOrder(matching);
 
-    for (const order of [matching, decision, approved, paid, cancelled]) {
+    for (const order of [matching, decision, approved, paid, completed, cancelled]) {
       expect(() => startMatching(order, matching.items)).toThrow('Недопустимый переход');
     }
-    for (const order of [received, decision, approved, paid, cancelled]) {
+    for (const order of [received, decision, approved, paid, completed, cancelled]) {
       expect(() => requestDecision(order)).toThrow('Недопустимый переход');
     }
-    for (const order of [received, matching, approved, paid, cancelled]) {
+    for (const order of [received, matching, approved, paid, completed, cancelled]) {
       expect(() => submitDecision(order, decide())).toThrow('Недопустимый переход');
     }
-    for (const order of [received, matching, decision, paid, cancelled]) {
+    for (const order of [received, matching, decision, paid, completed, cancelled]) {
       expect(() => confirmPayment(order)).toThrow('Нельзя принять оплату');
     }
   });
@@ -158,6 +200,8 @@ describe('Счёт', () => {
     ['outdated', submitDecision(decision, decide(1)), false],
     ['payable', approved, true],
     ['paid', paid, true],
+    ['paid', partlyShipped, true],
+    ['paid', completed, true],
     ['void', cancelOrder(approved), false],
   ] as const)('статус %s', (status, order, downloadable) => {
     expect(invoiceStatus(order)).toBe(status);
@@ -167,11 +211,18 @@ describe('Счёт', () => {
 
 describe('Тексты', () => {
   it('действие требуется только при решении и ожидании оплаты', () => {
-    const required = [received, matching, decision, approved, paid, cancelOrder(matching)].map(
-      (order) => describeStatus(order).actionRequired,
-    );
+    const required = [
+      received,
+      matching,
+      decision,
+      approved,
+      paid,
+      partlyShipped,
+      completed,
+      cancelOrder(matching),
+    ].map((order) => describeStatus(order).actionRequired);
 
-    expect(required).toEqual([false, false, true, true, false, false]);
+    expect(required).toEqual([false, false, true, true, false, false, false, false]);
   });
 
   it('объясняет, что итог может измениться', () => {
@@ -202,9 +253,17 @@ describe('Тексты', () => {
   it('этапы показывают пройденное, текущее и будущее', () => {
     const states = (order: Order) => stageSteps(order).map((step) => step.state);
 
-    expect(states(matching)).toEqual(['done', 'current', 'upcoming', 'upcoming']);
-    expect(states(approved)).toEqual(['done', 'done', 'done', 'current']);
-    expect(states(paid)).toEqual(['done', 'done', 'done', 'done']);
+    expect(states(matching)).toEqual([
+      'done',
+      'current',
+      'upcoming',
+      'upcoming',
+      'upcoming',
+      'upcoming',
+    ]);
+    expect(states(approved).indexOf('current')).toBe(3);
+    expect(states(paid)).toEqual(['done', 'done', 'done', 'done', 'current', 'upcoming']);
+    expect(states(completed).every((state) => state === 'done')).toBe(true);
     expect(stageSteps(cancelOrder(matching)).map((step) => step.stage)).toEqual([
       'received',
       'cancelled',

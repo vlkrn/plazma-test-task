@@ -31,6 +31,14 @@ describe('Действия компании', () => {
     expect(nextCompanyStep(loaded, loaded)?.result.stage).toBe('decision');
   });
 
+  it('отгружают заказ двумя партиями по срокам и завершают заявку', () => {
+    const first = nextCompanyStep(applyScenario(loaded, 'paid'), loaded)?.result;
+    expect(first?.items.filter((item) => item.shipped).map((item) => item.id)).toEqual([
+      1, 2, 3, 4, 5, 6, 7,
+    ]);
+    expect(first && nextCompanyStep(first, loaded)?.result.stage).toBe('completed');
+  });
+
   it('возвращают отклонённый товар и помнят комментарий', () => {
     const decision = applyScenario(loaded, 'decision');
     const answers = new Map(decision.items.map((item) => [item.id, item.id !== 1]));
@@ -42,7 +50,7 @@ describe('Действия компании', () => {
   });
 
   it('не нужны, когда решает покупатель или заявка завершена', () => {
-    for (const id of ['decision', 'paid', 'cancelled'] as const) {
+    for (const id of ['decision', 'completed', 'cancelled'] as const) {
       expect(nextCompanyStep(applyScenario(loaded, id), loaded)).toBeNull();
     }
   });

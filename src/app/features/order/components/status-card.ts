@@ -3,7 +3,7 @@ import { MatButton } from '@angular/material/button';
 import { Order } from '../../../core/order.model';
 import { Icon } from '../../../shared/ui/icon';
 import { KeepUnitsPipe } from '../../../shared/ui/keep-units';
-import { describeStatus, isRevision, paymentLabel, stageSteps } from '../order-status';
+import { describeStatus, isRevision, paymentLabel, pricedItems, stageSteps } from '../order-status';
 
 const STEP_STATE_LABELS = { done: 'пройден', current: 'текущий этап', upcoming: 'впереди' };
 
@@ -24,6 +24,18 @@ export class StatusCard {
   protected readonly status = computed(() => describeStatus(this.order()));
   protected readonly steps = computed(() => stageSteps(this.order()));
   protected readonly payment = computed(() => paymentLabel(this.order()));
+  /** Готовность позиций, пока идёт подбор или отгрузка; на других этапах не нужна. */
+  protected readonly progress = computed(() => {
+    const order = this.order();
+    switch (order.stage) {
+      case 'matching':
+        return order.items.map(({ id, status }) => ({ id, done: status === 'matched' }));
+      case 'shipping':
+        return pricedItems(order).map(({ id, shipped }) => ({ id, done: shipped }));
+      default:
+        return null;
+    }
+  });
   protected readonly comment = computed(() =>
     isRevision(this.order()) ? this.order().revision?.comment : '',
   );

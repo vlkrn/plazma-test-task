@@ -73,6 +73,7 @@ function toOrderItem(dto: OrderItemDto): OrderItem {
     requestedName: dto.clientName,
     quantity: dto.quantity,
     unit: dto.unit,
+    shipped: false,
   };
 
   if (dto.status === 'pending') {

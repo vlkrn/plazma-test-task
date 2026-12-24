@@ -5,11 +5,11 @@
     <p class="comment"><span class="comment-label">Ваш комментарий:</span> {{ comment() }}</p>
   }
 
-  @if (order().stage === 'matching') {
+  @if (progress(); as progress) {
     <!-- Один сегмент — одна позиция заявки. То же самое сказано текстом выше. -->
     <div class="progress" aria-hidden="true">
-      @for (item of order().items; track item.id) {
-        <span class="segment" [class.segment-matched]="item.status === 'matched'"></span>
+      @for (segment of progress; track segment.id) {
+        <span class="segment" [class.segment-done]="segment.done"></span>
       }
     </div>
   }

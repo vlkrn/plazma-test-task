@@ -5,10 +5,10 @@ import { Order } from '../../core/order.model';
 import { Badge } from '../../shared/ui/badge';
 import {
   STAGE_LABELS,
+  describeProgress,
   describeStatus,
   describeTotal,
   paymentLabel,
-  pricedItems,
 } from '../order/order-status';
 
 @Component({
@@ -24,5 +24,5 @@ export class OrderCard {
   protected readonly stage = computed(() => STAGE_LABELS[this.order().stage]);
   protected readonly payment = computed(() => paymentLabel(this.order()));
   protected readonly total = computed(() => describeTotal(this.order()));
-  protected readonly matchedCount = computed(() => pricedItems(this.order()).length);
+  protected readonly progress = computed(() => describeProgress(this.order()));
 }
