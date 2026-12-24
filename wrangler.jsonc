@@ -1,0 +1,10 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "plazma-test-task",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist/buyer-cabinet/browser",
+    // Адреса страниц обрабатывает Angular, поэтому на любой путь отдаём index.html.
+    "not_found_handling": "single-page-application",
+  },
+}
