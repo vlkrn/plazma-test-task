@@ -1,5 +1,5 @@
-import { createOrder, orderDto } from '../../core/order.fixture';
-import { Decisions, Order } from '../../core/order.model';
+import { createOrder, orderDto } from './order.fixture';
+import { Decisions, Order } from './order.model';
 import {
   canCancel,
   cancelOrder,

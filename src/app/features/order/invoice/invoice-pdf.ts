@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import pdfMake from 'pdfmake/build/pdfmake';
 import vfs from 'pdfmake/build/vfs_fonts';
-import { Order } from '../../core/order.model';
+import { Order } from '../../../core/order.model';
 import { createInvoiceDocument } from './invoice-document';
 
 /** Формирует PDF прямо в браузере. Загружается отдельно, чтобы не утяжелять старт. */

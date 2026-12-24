@@ -12,17 +12,17 @@ import {
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { Router, RouterLink } from '@angular/router';
-import { Order } from '../../core/order.model';
-import { Icon } from '../../shared/ui/icon';
-import { DemoPanel } from '../demo/demo-panel';
-import { DEFAULT_SCENARIO, ScenarioId, parseScenario, scenarioOf } from '../demo/scenarios';
-import { CancelDialog } from './components/cancel-dialog';
-import { DecisionPanel } from './components/decision-panel';
-import { ItemList } from './components/item-list';
-import { OrderSummary } from './components/order-summary';
-import { PayerDetails } from './components/payer-details';
-import { StatusCard } from './components/status-card';
-import { canCancel, summarizeDecisions } from './order-status';
+import { Order } from '../../../core/order.model';
+import { Icon } from '../../../shared/ui/icon';
+import { DemoPanel } from '../../demo/demo-panel/demo-panel';
+import { DEFAULT_SCENARIO, ScenarioId, parseScenario, scenarioOf } from '../../demo/scenarios';
+import { CancelDialog } from '../components/cancel-dialog/cancel-dialog';
+import { DecisionPanel } from '../components/decision-panel/decision-panel';
+import { ItemList } from '../components/item-list/item-list';
+import { OrderSummary } from '../components/order-summary/order-summary';
+import { PayerDetails } from '../components/payer-details/payer-details';
+import { StatusCard } from '../components/status-card/status-card';
+import { canCancel, summarizeDecisions } from '../../../core/order-status';
 import { OrderStore } from './order.store';
 
 @Component({

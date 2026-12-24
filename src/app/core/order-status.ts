@@ -1,11 +1,4 @@
-import {
-  Decisions,
-  ItemStatus,
-  Order,
-  OrderItem,
-  OrderStage,
-  PaymentStatus,
-} from '../../core/order.model';
+import { Decisions, ItemStatus, Order, OrderItem, OrderStage, PaymentStatus } from './order.model';
 
 // --- Переходы -------------------------------------------------------------------------------
 

@@ -3,12 +3,12 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Observable, Subject, of, throwError } from 'rxjs';
-import { routes } from '../../app.routes';
-import { createOrder } from '../../core/order.fixture';
-import { Order } from '../../core/order.model';
-import { OrderRepository } from '../../core/order-repository';
-import { InvoicePdf } from './invoice-pdf';
-import { cancelOrder, submitDecision } from './order-status';
+import { routes } from '../../../app.routes';
+import { createOrder } from '../../../core/order.fixture';
+import { Order } from '../../../core/order.model';
+import { OrderRepository } from '../../../core/order-repository';
+import { InvoicePdf } from '../invoice/invoice-pdf';
+import { cancelOrder, submitDecision } from '../../../core/order-status';
 
 /** Отвечает сразу, без имитации задержки. */
 const server: Pick<OrderRepository, 'submitDecision' | 'cancel'> = {

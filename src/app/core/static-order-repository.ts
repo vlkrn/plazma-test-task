@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, defer, delay, map, of } from 'rxjs';
-import { cancelOrder, submitDecision } from '../features/order/order-status';
+import { cancelOrder, submitDecision } from './order-status';
 import { OrderDto, toOrder } from './order.dto';
 import { Decisions, Order } from './order.model';
 import { OrderRepository } from './order-repository';

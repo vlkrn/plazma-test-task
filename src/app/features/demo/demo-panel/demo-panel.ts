@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Order } from '../../core/order.model';
-import { SCENARIOS, scenarioOf } from './scenarios';
+import { Order } from '../../../core/order.model';
+import { SCENARIOS, scenarioOf } from '../scenarios';
 
 /** Инструмент проверяющего: показывает кабинет в любом состоянии заявки. */
 @Component({

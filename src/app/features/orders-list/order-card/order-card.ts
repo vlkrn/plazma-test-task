@@ -1,15 +1,15 @@
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { MoneyPipe } from '../../core/money';
-import { Order } from '../../core/order.model';
-import { Badge } from '../../shared/ui/badge';
+import { MoneyPipe } from '../../../core/money';
+import { Order } from '../../../core/order.model';
+import { Badge } from '../../../shared/ui/badge';
 import {
   STAGE_LABELS,
   describeProgress,
   describeStatus,
   describeTotal,
   paymentLabel,
-} from '../order/order-status';
+} from '../../../core/order-status';
 
 @Component({
   selector: 'app-order-card',

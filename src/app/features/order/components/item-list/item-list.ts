@@ -2,10 +2,10 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, ElementRef, computed, inject, input, output } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
-import { MoneyPipe } from '../../../core/money';
-import { Decisions, Order } from '../../../core/order.model';
-import { Badge } from '../../../shared/ui/badge';
-import { KeepUnitsPipe } from '../../../shared/ui/keep-units';
+import { MoneyPipe } from '../../../../core/money';
+import { Decisions, Order } from '../../../../core/order.model';
+import { Badge } from '../../../../shared/ui/badge';
+import { KeepUnitsPipe } from '../../../../shared/ui/keep-units';
 import {
   describeItemStatus,
   describeProgress,
@@ -13,7 +13,7 @@ import {
   isAgreed,
   isShipmentTracked,
   pricedItems,
-} from '../order-status';
+} from '../../../../core/order-status';
 
 export interface ItemDecision {
   readonly itemId: number;

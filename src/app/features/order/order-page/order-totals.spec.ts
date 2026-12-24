@@ -3,16 +3,16 @@ import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Content, ContentTable } from 'pdfmake/interfaces';
 import { of } from 'rxjs';
-import { routes } from '../../app.routes';
-import { createOrder } from '../../core/order.fixture';
-import { Order } from '../../core/order.model';
-import { OrderRepository } from '../../core/order-repository';
-import { DemoSession } from '../demo/demo-session';
-import { ScenarioId, applyScenario, scenarioOf } from '../demo/scenarios';
-import { OrderSummary } from './components/order-summary';
-import { createInvoiceDocument } from './invoice-document';
-import { InvoicePdf } from './invoice-pdf';
-import { submitDecision, summarizeDecisions, totalKopecks } from './order-status';
+import { routes } from '../../../app.routes';
+import { createOrder } from '../../../core/order.fixture';
+import { Order } from '../../../core/order.model';
+import { OrderRepository } from '../../../core/order-repository';
+import { DemoSession } from '../../demo/demo-session';
+import { ScenarioId, applyScenario, scenarioOf } from '../../demo/scenarios';
+import { OrderSummary } from '../components/order-summary/order-summary';
+import { createInvoiceDocument } from '../invoice/invoice-document';
+import { InvoicePdf } from '../invoice/invoice-pdf';
+import { submitDecision, summarizeDecisions, totalKopecks } from '../../../core/order-status';
 
 /** Номер, количество, цена и сумма: выписаны вручную, чтобы не повторять расчёты приложения. */
 const EXPECTED_ROWS = [

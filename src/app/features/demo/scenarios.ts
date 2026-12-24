@@ -8,7 +8,7 @@ import {
   shipItems,
   submitDecision,
   waitingItems,
-} from '../order/order-status';
+} from '../../core/order-status';
 
 /** Состояния для показа, доступные по ссылке `?state=`. */
 export const SCENARIOS = [

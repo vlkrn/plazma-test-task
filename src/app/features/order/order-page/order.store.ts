@@ -1,11 +1,11 @@
 import { DestroyRef, Injectable, computed, inject, linkedSignal, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, firstValueFrom } from 'rxjs';
-import { Decisions, Order } from '../../core/order.model';
-import { OrderRepository } from '../../core/order-repository';
-import { DemoSession } from '../demo/demo-session';
-import { DEFAULT_SCENARIO, ScenarioId } from '../demo/scenarios';
-import { pricedItems } from './order-status';
+import { Decisions, Order } from '../../../core/order.model';
+import { OrderRepository } from '../../../core/order-repository';
+import { DemoSession } from '../../demo/demo-session';
+import { DEFAULT_SCENARIO, ScenarioId } from '../../demo/scenarios';
+import { pricedItems } from '../../../core/order-status';
 
 export type LoadState = 'loading' | 'error' | 'notFound' | 'ready';
 

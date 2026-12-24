@@ -1,5 +1,5 @@
 import { Component, input } from '@angular/core';
-import { Payer } from '../../../core/order.model';
+import { Payer } from '../../../../core/order.model';
 
 @Component({
   selector: 'app-payer-details',

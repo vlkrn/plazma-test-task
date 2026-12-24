@@ -1,9 +1,9 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { MatButton } from '@angular/material/button';
-import { MoneyPipe } from '../../../core/money';
-import { Decisions, Order } from '../../../core/order.model';
-import { listItems, pricedItems, summarizeDecisions } from '../order-status';
-import { ActionRequest } from '../order.store';
+import { MoneyPipe } from '../../../../core/money';
+import { Decisions, Order } from '../../../../core/order.model';
+import { listItems, pricedItems, summarizeDecisions } from '../../../../core/order-status';
+import { ActionRequest } from '../../order-page/order.store';
 
 @Component({
   selector: 'app-decision-panel',

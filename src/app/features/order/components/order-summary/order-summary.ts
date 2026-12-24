@@ -1,10 +1,10 @@
 import { Component, Injector, computed, inject, input, linkedSignal } from '@angular/core';
 import { MatButton } from '@angular/material/button';
-import { MoneyPipe, formatMoney } from '../../../core/money';
-import { Order } from '../../../core/order.model';
-import { Badge, BadgeTone } from '../../../shared/ui/badge';
-import { Icon } from '../../../shared/ui/icon';
-import { InvoiceStatus, describeInvoice, describeTotal } from '../order-status';
+import { MoneyPipe, formatMoney } from '../../../../core/money';
+import { Order } from '../../../../core/order.model';
+import { Badge, BadgeTone } from '../../../../shared/ui/badge';
+import { Icon } from '../../../../shared/ui/icon';
+import { InvoiceStatus, describeInvoice, describeTotal } from '../../../../core/order-status';
 
 const INVOICE_TONES: Readonly<Record<InvoiceStatus, BadgeTone>> = {
   unavailable: 'neutral',
@@ -50,7 +50,7 @@ export class OrderSummary {
     try {
       // Библиотека PDF большая, поэтому загружается только при скачивании. injectAsync не подходит:
       // он запоминает неудачную загрузку, и повторить её после обрыва связи нельзя.
-      const { InvoicePdf } = await import('../invoice-pdf');
+      const { InvoicePdf } = await import('../../invoice/invoice-pdf');
       await this.injector.get(InvoicePdf).download(order);
       this.download.set('idle');
     } catch (error) {

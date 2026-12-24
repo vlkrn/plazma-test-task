@@ -1,5 +1,5 @@
 import { createOrder } from '../../core/order.fixture';
-import { invoiceStatus, waitingItems } from '../order/order-status';
+import { invoiceStatus, waitingItems } from '../../core/order-status';
 import { SCENARIOS, applyScenario, parseScenario, scenarioOf } from './scenarios';
 
 const loaded = createOrder();

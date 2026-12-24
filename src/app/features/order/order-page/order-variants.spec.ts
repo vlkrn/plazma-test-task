@@ -2,19 +2,19 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { of } from 'rxjs';
-import { routes } from '../../app.routes';
-import { createOrder } from '../../core/order.fixture';
-import { Order, OrderItem } from '../../core/order.model';
-import { OrderRepository } from '../../core/order-repository';
-import { SCENARIOS, ScenarioId, applyScenario, scenarioOf } from '../demo/scenarios';
-import { formatMoney } from '../../core/money';
+import { routes } from '../../../app.routes';
+import { createOrder } from '../../../core/order.fixture';
+import { Order, OrderItem } from '../../../core/order.model';
+import { OrderRepository } from '../../../core/order-repository';
+import { SCENARIOS, ScenarioId, applyScenario, scenarioOf } from '../../demo/scenarios';
+import { formatMoney } from '../../../core/money';
 import {
   describeInvoice,
   describeStatus,
   describeTotal,
   submitDecision,
   totalKopecks,
-} from './order-status';
+} from '../../../core/order-status';
 
 /** Заявка другого состава: первые `matched` позиций подобраны, остальные ещё ищут. */
 function orderOf(matched: number, total: number): Order {

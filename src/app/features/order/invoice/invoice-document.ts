@@ -1,7 +1,7 @@
 import type { Content, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces';
-import { formatMoney } from '../../core/money';
-import { Order, OrderItem } from '../../core/order.model';
-import { keepUnits } from '../../shared/ui/keep-units';
+import { formatMoney } from '../../../core/money';
+import { Order, OrderItem } from '../../../core/order.model';
+import { keepUnits } from '../../../shared/ui/keep-units';
 import {
   InvoiceStatus,
   describeItemStatus,
@@ -9,7 +9,7 @@ import {
   invoiceStatus,
   pricedItems,
   totalKopecks,
-} from './order-status';
+} from '../../../core/order-status';
 
 const TEXT = '#14202e';
 const TEXT_MUTED = '#4a5a6c';

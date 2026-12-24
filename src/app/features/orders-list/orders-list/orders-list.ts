@@ -1,10 +1,10 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
-import { OrderRepository } from '../../core/order-repository';
-import { DemoSession } from '../demo/demo-session';
-import { DEFAULT_SCENARIO, ScenarioId, parseScenario } from '../demo/scenarios';
-import { OrderCard } from './order-card';
+import { OrderRepository } from '../../../core/order-repository';
+import { DemoSession } from '../../demo/demo-session';
+import { DEFAULT_SCENARIO, ScenarioId, parseScenario } from '../../demo/scenarios';
+import { OrderCard } from '../order-card/order-card';
 
 @Component({
   selector: 'app-orders-list',

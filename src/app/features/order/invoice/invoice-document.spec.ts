@@ -1,5 +1,5 @@
-import { createOrder } from '../../core/order.fixture';
-import { ScenarioId, applyScenario } from '../demo/scenarios';
+import { createOrder } from '../../../core/order.fixture';
+import { ScenarioId, applyScenario } from '../../demo/scenarios';
 import { createInvoiceDocument } from './invoice-document';
 
 /** Весь текст счёта по порядку, с обычными пробелами. */

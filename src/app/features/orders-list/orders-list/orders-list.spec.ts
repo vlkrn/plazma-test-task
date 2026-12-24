@@ -2,13 +2,13 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Observable, of, throwError } from 'rxjs';
-import { routes } from '../../app.routes';
-import { createOrder } from '../../core/order.fixture';
-import { Order } from '../../core/order.model';
-import { OrderRepository } from '../../core/order-repository';
-import { DemoSession } from '../demo/demo-session';
-import { applyScenario } from '../demo/scenarios';
-import { submitDecision } from '../order/order-status';
+import { routes } from '../../../app.routes';
+import { createOrder } from '../../../core/order.fixture';
+import { Order } from '../../../core/order.model';
+import { OrderRepository } from '../../../core/order-repository';
+import { DemoSession } from '../../demo/demo-session';
+import { applyScenario } from '../../demo/scenarios';
+import { submitDecision } from '../../../core/order-status';
 
 function configure(list: () => Observable<readonly Order[]> = () => of([createOrder()])): void {
   TestBed.configureTestingModule({
