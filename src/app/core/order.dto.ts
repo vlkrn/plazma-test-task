@@ -10,11 +10,9 @@ export interface OrderDto {
     readonly kpp: string;
     readonly address: string;
     readonly email: string;
-    readonly note: string;
   };
   readonly invoice: {
     readonly number: string;
-    readonly note: string;
   };
   readonly items: readonly OrderItemDto[];
 }
@@ -52,12 +50,10 @@ export function toOrder(dto: OrderDto): Order {
       kpp: dto.payer.kpp,
       address: dto.payer.address,
       email: dto.payer.email,
-      note: dto.payer.note,
     },
     invoice: {
       number: dto.invoice.number,
       supplierName: SUPPLIER_NAME,
-      note: dto.invoice.note,
     },
   };
 }

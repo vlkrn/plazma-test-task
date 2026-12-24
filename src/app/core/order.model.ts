@@ -33,13 +33,11 @@ export interface Payer {
   readonly kpp: string;
   readonly address: string;
   readonly email: string;
-  readonly note: string;
 }
 
 export interface Invoice {
   readonly number: string;
   readonly supplierName: string;
-  readonly note: string;
 }
 
 /** Возврат предложения на уточнение. */

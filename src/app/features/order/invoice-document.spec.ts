@@ -61,11 +61,8 @@ describe('Документ счёта', () => {
   });
 
   it('не содержит пометок об учебных данных', () => {
-    const { payer, invoice } = createOrder();
     const texts = invoiceIn('approved');
 
-    expect(texts).not.toContain(payer.note);
-    expect(texts).not.toContain(invoice.note);
     expect(texts.join(' ')).not.toMatch(
       /учебный (документ|счёт)|вымышлен|тестов|реальных платежей/i,
     );

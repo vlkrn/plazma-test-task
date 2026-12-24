@@ -24,7 +24,6 @@ import { Payer } from '../../../core/order.model';
         <dd>{{ payer().email }}</dd>
       </div>
     </dl>
-    <p class="note">{{ payer().note }}</p>
   `,
   styles: `
     :host {
@@ -49,18 +48,13 @@ import { Payer } from '../../../core/order.model';
       margin-top: var(--space-3);
     }
 
-    dt,
-    .note {
+    dt {
       color: var(--color-text-muted);
       font-size: var(--font-small);
     }
 
     dd {
       overflow-wrap: anywhere;
-    }
-
-    .note {
-      margin-top: var(--space-4);
     }
   `,
 })

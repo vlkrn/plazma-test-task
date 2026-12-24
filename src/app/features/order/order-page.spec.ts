@@ -46,6 +46,7 @@ describe('OrderPage', () => {
     expect(page.querySelectorAll('tbody tr')).toHaveLength(10);
 
     expect(buttonByText(page, 'Скачать счёт (PDF)')).toBeDefined();
+    expect(textOf(page)).not.toMatch(/учебный счёт|вымышлен|реальных платежей/i);
   });
 
   it('не показывает позицию 10 бесплатной', async () => {
