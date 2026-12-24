@@ -55,6 +55,17 @@ describe('OrdersList', () => {
     expect(textOf(await openList('/orders?state=revision'))).toContain('83 086 ₽');
   });
 
+  it('после отказа от всех товаров не показывает нулевую сумму', async () => {
+    configure();
+    const decision = applyScenario(createOrder(), 'decision');
+    const answers = new Map(decision.items.map((item) => [item.id, false]));
+    TestBed.inject(DemoSession).remember(submitDecision(decision, answers));
+
+    const text = textOf(await openList('/orders?state=revision'));
+    expect(text).toContain('Сумма появится после подбора');
+    expect(text).not.toContain('₽');
+  });
+
   it('объясняет пустой список', async () => {
     configure(() => of([]));
     expect(textOf(await openList())).toContain('Заявок пока нет');

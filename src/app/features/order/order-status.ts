@@ -390,6 +390,14 @@ export function describeTotal(order: Order): TotalView {
   }
 
   const priced = pricedItems(order).length;
+  if (priced === 0) {
+    // Покупатель отказался от всех товаров: «0 ₽» читалось бы как бесплатный заказ.
+    return {
+      kopecks: null,
+      caption: 'Сумма появится после подбора',
+      note: 'Покажем цены, как только подберём подходящие товары.',
+    };
+  }
   const others = isAgreed(order)
     ? order.items.filter((item) => item.status !== 'matched')
     : unresolvedItems(order);
@@ -453,7 +461,7 @@ const INVOICE_VIEWS: Readonly<Record<InvoiceStatus, Omit<InvoiceView, 'status'>>
   },
   outdated: {
     label: 'Неактуален',
-    hint: 'Вы отказались от части товаров, поэтому прежний счёт больше не подходит. Не оплачивайте его.',
+    hint: 'Вы отказались от предложенных товаров, поэтому прежний счёт больше не подходит. Не оплачивайте его.',
     downloadable: false,
   },
   payable: {

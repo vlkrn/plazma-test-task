@@ -7,11 +7,15 @@
   @if (hasRefusal()) {
     <p>Вернём заявку в подбор, чтобы уточнить: {{ refused() }}.</p>
     @if (summary().invoiceAffected) {
-      <p>
-        Без отклонённых товаров сумма составит
-        <strong class="amount">{{ summary().kopecks | money }}</strong>, а нынешний счёт станет
-        неактуальным.
-      </p>
+      @if (summary().kopecks > 0) {
+        <p>
+          Без отклонённых товаров сумма составит
+          <strong class="amount">{{ summary().kopecks | money }}</strong>, а нынешний счёт станет
+          неактуальным.
+        </p>
+      } @else {
+        <p>Новая сумма появится после подбора, а нынешний счёт станет неактуальным.</p>
+      }
     }
   } @else if (summary().unanswered.length === 0) {
     <p>

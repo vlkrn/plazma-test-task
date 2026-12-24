@@ -158,6 +158,28 @@ describe('Решение покупателя', () => {
     expect(buttonByText(page, 'Скачать счёт (PDF)')).toBeUndefined();
   });
 
+  it('при отказе от всех товаров не показывает нулевую сумму', async () => {
+    const page = await openPage(undefined, url);
+
+    for (let id = 1; id <= 10; id++) {
+      answer(page, id, false);
+    }
+    await vi.waitFor(() => {
+      expect(textOf(page.querySelector('app-decision-panel'))).toContain(
+        'Новая сумма появится после подбора, а нынешний счёт станет неактуальным.',
+      );
+    });
+    expect(textOf(page.querySelector('app-decision-panel'))).not.toContain('₽');
+    buttonByText(page, 'Вернуть на уточнение')?.click();
+
+    await vi.waitFor(() => {
+      expect(status(page)).toBe('Уточняем предложение');
+    });
+    const summary = textOf(page.querySelector('app-order-summary'));
+    expect(summary).toContain('Сумма появится после подбора');
+    expect(summary).not.toContain('₽');
+  });
+
   it('не отправляет неполный ответ и называет пропущенные позиции', async () => {
     const page = await openPage(undefined, url);
 
