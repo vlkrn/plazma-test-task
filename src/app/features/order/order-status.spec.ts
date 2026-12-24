@@ -15,7 +15,6 @@ import {
   requestDecision,
   shipItems,
   stageSteps,
-  startMatching,
   submitDecision,
   totalKopecks,
 } from './order-status';
@@ -62,13 +61,6 @@ describe('Данные заявки', () => {
 });
 
 describe('Переходы', () => {
-  it('подбор начинается с полученной заявки', () => {
-    const order = startMatching(received, matching.items);
-
-    expect(order.stage).toBe('matching');
-    expect(totalKopecks(order)).toBe(FULL_TOTAL);
-  });
-
   it('после подбора позиция 10 отмечена ненайденной', () => {
     expect(decision.stage).toBe('decision');
     expect(itemStatus(decision, 10)).toBe('notFound');
@@ -176,9 +168,6 @@ describe('Переходы', () => {
   it('запрещает остальные переходы', () => {
     const cancelled = cancelOrder(matching);
 
-    for (const order of [matching, decision, approved, paid, completed, cancelled]) {
-      expect(() => startMatching(order, matching.items)).toThrow('Недопустимый переход');
-    }
     for (const order of [received, decision, approved, paid, completed, cancelled]) {
       expect(() => requestDecision(order)).toThrow('Недопустимый переход');
     }

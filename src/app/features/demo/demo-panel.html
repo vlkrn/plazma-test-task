@@ -17,14 +17,5 @@
         >
       }
     </nav>
-
-    @if (step(); as step) {
-      <p>Или сделайте следующий шаг за компанию, сохранив ответы покупателя:</p>
-      <button matButton="outlined" type="button" (click)="advanced.emit(step.result)">
-        {{ step.label }}
-      </button>
-    } @else if (order().stage === 'decision') {
-      <p>Следующий шаг за покупателем: ответьте по позициям ниже.</p>
-    }
   </div>
 </details>

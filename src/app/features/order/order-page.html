@@ -1,7 +1,5 @@
 @if (store.order(); as order) {
-  @if (store.loaded(); as loaded) {
-    <app-demo-panel class="demo" [order]="order" [loaded]="loaded" (advanced)="apply($event)" />
-  }
+  <app-demo-panel class="demo" [order]="order" />
   <a class="back" routerLink="/orders" queryParamsHandling="preserve">
     <app-icon name="back" />Все заявки</a
   >

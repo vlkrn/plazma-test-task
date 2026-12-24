@@ -77,6 +77,16 @@ describe('OrderPage', () => {
   });
 });
 
+describe('Демо-панель', () => {
+  it('только переключает состояния и не предлагает действий за компанию', async () => {
+    const page = await openPage(undefined, '/orders/853933?state=approved');
+    const panel = page.querySelector('app-demo-panel');
+
+    expect(panel?.querySelectorAll('nav a')).toHaveLength(9);
+    expect(panel?.querySelectorAll('button')).toHaveLength(0);
+  });
+});
+
 describe('Скачивание счёта', () => {
   const label = 'Скачать счёт (PDF)';
 

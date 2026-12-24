@@ -23,14 +23,6 @@ export function canCancel(order: Order): boolean {
   return canMoveTo(order, 'cancelled');
 }
 
-/** Компания начала подбор и публикует найденные предложения. */
-export function startMatching(order: Order, items: readonly OrderItem[]): Order {
-  if (order.stage !== 'received') {
-    throw transitionError(order, 'matching');
-  }
-  return { ...moveTo(order, 'matching'), items };
-}
-
 /**
  * Компания закончила подбор и ждёт решения. Для ненайденных позиций предложения нет,
  * а отклонённые товары возвращаются в предложение: замены им не нашлось.

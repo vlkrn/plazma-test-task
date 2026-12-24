@@ -6,7 +6,6 @@ import {
   pricedItems,
   requestDecision,
   shipItems,
-  startMatching,
   submitDecision,
   waitingItems,
 } from '../order/order-status';
@@ -73,31 +72,6 @@ export function scenarioOf(order: Order): ScenarioId {
     return 'paid';
   }
   return isRevision(order) ? 'revision' : order.stage;
-}
-
-export interface CompanyStep {
-  readonly label: string;
-  readonly result: Order;
-}
-
-/** Следующее действие компании. В отличие от готовых состояний, сохраняет ответы покупателя. */
-export function nextCompanyStep(order: Order, loaded: Order): CompanyStep | null {
-  switch (scenarioOf(order)) {
-    case 'received':
-      return { label: 'Начать подбор', result: startMatching(order, loaded.items) };
-    case 'matching':
-      return { label: 'Отправить предложение', result: requestDecision(order) };
-    case 'revision':
-      return { label: 'Вернуть предложение: замены нет', result: requestDecision(order) };
-    case 'approved':
-      return { label: 'Подтвердить оплату', result: confirmPayment(order) };
-    case 'paid':
-      return { label: 'Отгрузить первую партию', result: shipNextBatch(order) };
-    case 'shipping':
-      return { label: 'Отгрузить следующую партию', result: shipNextBatch(order) };
-    default:
-      return null;
-  }
 }
 
 /** В одну партию попадают позиции с тем же сроком, что у первой неотгруженной. */

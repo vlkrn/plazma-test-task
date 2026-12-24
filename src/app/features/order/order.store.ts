@@ -22,7 +22,7 @@ export class OrderStore {
   });
 
   /** Заявка из источника данных, без изменений покупателя и демо-панели. */
-  readonly loaded = computed(() =>
+  private readonly loaded = computed(() =>
     this.resource.hasValue() ? (this.resource.value() ?? null) : null,
   );
 

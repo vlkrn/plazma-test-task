@@ -97,7 +97,7 @@ export class OrderPage {
   }
 
   /** Обновляет заявку и отражает её состояние в адресе, чтобы работали ссылка и «Назад». */
-  protected apply(order: Order): void {
+  private apply(order: Order): void {
     this.store.update(order);
     void this.router.navigate([], { queryParams: { state: scenarioOf(order) } });
     afterNextRender(() => this.statusCard()?.focusTitle(), { injector: this.injector });
