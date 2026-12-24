@@ -1,7 +1,6 @@
 import { createOrder, orderDto } from '../../core/order.fixture';
-import { Order } from '../../core/order.model';
+import { Decisions, Order } from '../../core/order.model';
 import {
-  Decisions,
   canCancel,
   cancelOrder,
   confirmPayment,

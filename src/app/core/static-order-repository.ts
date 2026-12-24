@@ -1,11 +1,18 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, defer, delay, map, of } from 'rxjs';
+import { cancelOrder, submitDecision } from '../features/order/order-status';
 import { OrderDto, toOrder } from './order.dto';
-import { Order } from './order.model';
+import { Decisions, Order } from './order.model';
 import { OrderRepository } from './order-repository';
 
-/** Читает единственную учебную заявку из статического файла. */
+/** Имитация времени ответа сервера, мс. */
+const RESPONSE_DELAY = 600;
+
+/**
+ * Читает единственную учебную заявку из статического файла. На действия покупателя отвечает
+ * вместо сервера: применяет те же правила переходов и возвращает обновлённую заявку.
+ */
 @Injectable()
 export class StaticOrderRepository extends OrderRepository {
   private readonly http = inject(HttpClient);
@@ -20,4 +27,16 @@ export class StaticOrderRepository extends OrderRepository {
       map((orders) => orders.find((order) => order.number === number) ?? null),
     );
   }
+
+  override submitDecision(order: Order, decisions: Decisions, comment: string): Observable<Order> {
+    return respond(() => submitDecision(order, decisions, comment));
+  }
+
+  override cancel(order: Order): Observable<Order> {
+    return respond(() => cancelOrder(order));
+  }
+}
+
+function respond(change: () => Order): Observable<Order> {
+  return defer(() => of(change())).pipe(delay(RESPONSE_DELAY));
 }

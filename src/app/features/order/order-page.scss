@@ -21,6 +21,11 @@
   justify-self: start;
 }
 
+.cancel-error {
+  margin-top: var(--space-2);
+  color: var(--color-danger);
+}
+
 @media (width >= 600px) {
   .layout {
     gap: var(--space-5);

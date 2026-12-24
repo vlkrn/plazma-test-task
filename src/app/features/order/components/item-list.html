@@ -10,7 +10,14 @@
         hasMissing() ? ', а по ненайденным нужен отдельный ответ' : ''
       }}.
     </p>
-    <button matButton="outlined" type="button" (click)="offersAccepted.emit()">Подходит всё</button>
+    <button
+      matButton="outlined"
+      type="button"
+      [disabled]="locked()"
+      (click)="offersAccepted.emit()"
+    >
+      Подходит всё
+    </button>
   </div>
 }
 
@@ -69,6 +76,7 @@
               [attr.data-decision]="row.id"
               [attr.aria-label]="'Ваш ответ по позиции ' + row.id"
               [value]="decisions().get(row.id)"
+              [disabled]="locked()"
               (change)="decided.emit({ itemId: row.id, accepted: $event.value === true })"
             >
               <mat-radio-button [value]="true">

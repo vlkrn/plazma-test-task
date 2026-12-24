@@ -1,4 +1,11 @@
-import { ItemStatus, Order, OrderItem, OrderStage, PaymentStatus } from '../../core/order.model';
+import {
+  Decisions,
+  ItemStatus,
+  Order,
+  OrderItem,
+  OrderStage,
+  PaymentStatus,
+} from '../../core/order.model';
 
 // --- Переходы -------------------------------------------------------------------------------
 
@@ -11,9 +18,6 @@ const TRANSITIONS: Readonly<Record<OrderStage, readonly OrderStage[]>> = {
   completed: [],
   cancelled: [],
 };
-
-/** Ответы покупателя по номерам позиций: `true` — согласен, `false` — нужно искать дальше. */
-export type Decisions = ReadonlyMap<number, boolean>;
 
 export function canMoveTo(order: Order, stage: OrderStage): boolean {
   return TRANSITIONS[order.stage].includes(stage);

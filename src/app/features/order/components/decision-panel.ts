@@ -1,8 +1,9 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MoneyPipe } from '../../../core/money';
-import { Order } from '../../../core/order.model';
-import { Decisions, listItems, pricedItems, summarizeDecisions } from '../order-status';
+import { Decisions, Order } from '../../../core/order.model';
+import { listItems, pricedItems, summarizeDecisions } from '../order-status';
+import { ActionRequest } from '../order.store';
 
 @Component({
   selector: 'app-decision-panel',
@@ -15,6 +16,9 @@ export class DecisionPanel {
   readonly decisions = input.required<Decisions>();
   /** Покупатель попробовал отправить ответ, не заполнив все позиции. */
   readonly showUnanswered = input(false);
+  /** Действие по заявке уже отправляется: менять и отправлять ответ нельзя. */
+  readonly locked = input(false);
+  readonly request = input<ActionRequest | null>(null);
   /** Комментарий для компании; пустой, если покупатель согласен со всем. */
   readonly submitted = output<string>();
 
@@ -27,6 +31,11 @@ export class DecisionPanel {
   protected readonly refused = computed(() => listItems(this.summary().refused));
   protected readonly hasOffers = computed(() => pricedItems(this.order()).length > 0);
   protected readonly hasRefusal = computed(() => this.summary().refused.length > 0);
+
+  protected readonly sendState = computed(() => {
+    const request = this.request();
+    return request?.action === 'decision' ? request.state : null;
+  });
 
   protected submit(): void {
     this.submitted.emit(this.hasRefusal() ? this.comment() : '');

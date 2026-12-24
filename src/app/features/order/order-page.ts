@@ -22,7 +22,7 @@ import { ItemList } from './components/item-list';
 import { OrderSummary } from './components/order-summary';
 import { PayerDetails } from './components/payer-details';
 import { StatusCard } from './components/status-card';
-import { canCancel, cancelOrder, submitDecision, summarizeDecisions } from './order-status';
+import { canCancel, summarizeDecisions } from './order-status';
 import { OrderStore } from './order.store';
 
 @Component({
@@ -59,6 +59,10 @@ export class OrderPage {
     const order = this.store.order();
     return order !== null && canCancel(order);
   });
+  protected readonly cancelRequest = computed(() => {
+    const request = this.store.request();
+    return request?.action === 'cancel' ? request.state : null;
+  });
   protected readonly showUnanswered = linkedSignal({
     source: this.store.order,
     computation: () => false,
@@ -74,31 +78,40 @@ export class OrderPage {
     this.itemList()?.focusDecision();
   }
 
-  protected submitDecision(order: Order, comment: string): void {
-    const decisions = this.store.decisions();
-    const [firstUnanswered] = summarizeDecisions(order, decisions).unanswered;
+  protected async submitDecision(order: Order, comment: string): Promise<void> {
+    const [firstUnanswered] = summarizeDecisions(order, this.store.decisions()).unanswered;
     if (firstUnanswered) {
       this.showUnanswered.set(true);
       this.itemList()?.focusDecision(firstUnanswered.id);
       return;
     }
-    this.apply(submitDecision(order, decisions, comment));
+    this.showResult(await this.store.submitDecision(comment));
   }
 
   protected confirmCancel(order: Order): void {
+    // Кнопка на время отправки остаётся в фокусе, поэтому нажатия по ней всё ещё приходят.
+    if (this.store.sending()) {
+      return;
+    }
     this.dialog
       .open<CancelDialog, string, boolean>(CancelDialog, { data: order.number })
       .afterClosed()
       .subscribe((confirmed) => {
         if (confirmed) {
-          this.apply(cancelOrder(order));
+          void this.cancel();
         }
       });
   }
 
-  /** Обновляет заявку и отражает её состояние в адресе, чтобы работали ссылка и «Назад». */
-  private apply(order: Order): void {
-    this.store.update(order);
+  private async cancel(): Promise<void> {
+    this.showResult(await this.store.cancel());
+  }
+
+  /** Отражает новое состояние заявки в адресе, чтобы работали ссылка и «Назад». */
+  private showResult(order: Order | null): void {
+    if (!order) {
+      return;
+    }
     void this.router.navigate([], { queryParams: { state: scenarioOf(order) } });
     afterNextRender(() => this.statusCard()?.focusTitle(), { injector: this.injector });
   }

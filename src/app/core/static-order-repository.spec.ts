@@ -44,6 +44,26 @@ describe('StaticOrderRepository', () => {
   });
 });
 
+describe('Действия покупателя без сервера', () => {
+  it('возвращают обновлённую заявку, а недопустимое действие — ошибку', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClientTesting(),
+        { provide: OrderRepository, useClass: StaticOrderRepository },
+      ],
+    });
+    const repository = TestBed.inject(OrderRepository);
+    const order = toOrder(orderDto);
+
+    await expect(firstValueFrom(repository.cancel(order))).resolves.toMatchObject({
+      stage: 'cancelled',
+    });
+    await expect(firstValueFrom(repository.submitDecision(order, new Map(), ''))).rejects.toThrow(
+      'Недопустимый переход',
+    );
+  });
+});
+
 describe('Преобразование order.json', () => {
   it('не принимает подобранную позицию без цены', () => {
     const broken = {

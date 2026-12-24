@@ -12,6 +12,7 @@
       [order]="order"
       [decisions]="store.decisions()"
       [showUnanswered]="showUnanswered()"
+      [locked]="store.sending()"
       (decided)="store.decide($event.itemId, $event.accepted)"
       (offersAccepted)="store.acceptOffers()"
     />
@@ -21,14 +22,32 @@
         [order]="order"
         [decisions]="store.decisions()"
         [showUnanswered]="showUnanswered()"
+        [locked]="store.sending()"
+        [request]="store.request()"
         (submitted)="submitDecision(order, $event)"
       />
     }
     <app-payer-details class="card payer" [payer]="order.payer" />
     @if (cancellable()) {
-      <button matButton="text" class="cancel" type="button" (click)="confirmCancel(order)">
-        Отменить заявку
-      </button>
+      <div class="cancel">
+        <button
+          matButton="text"
+          type="button"
+          disabledInteractive
+          [disabled]="store.sending()"
+          [attr.aria-busy]="cancelRequest() === 'pending'"
+          (click)="confirmCancel(order)"
+        >
+          {{ cancelRequest() === 'pending' ? 'Отменяем заявку…' : 'Отменить заявку' }}
+        </button>
+        <div role="alert">
+          @if (cancelRequest() === 'failed') {
+            <p class="cancel-error">
+              Не удалось отменить заявку. Проверьте подключение к интернету и попробуйте ещё раз.
+            </p>
+          }
+        </div>
+      </div>
     }
   </div>
 } @else {

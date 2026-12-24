@@ -3,11 +3,10 @@ import { Component, ElementRef, computed, inject, input, output } from '@angular
 import { MatButton } from '@angular/material/button';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { MoneyPipe } from '../../../core/money';
-import { Order } from '../../../core/order.model';
+import { Decisions, Order } from '../../../core/order.model';
 import { Badge } from '../../../shared/ui/badge';
 import { KeepUnitsPipe } from '../../../shared/ui/keep-units';
 import {
-  Decisions,
   describeItemStatus,
   describeProgress,
   formatEta,
@@ -40,6 +39,8 @@ export class ItemList {
   readonly decisions = input<Decisions>(new Map());
   /** Подсветить позиции без ответа. */
   readonly showUnanswered = input(false);
+  /** Ответы отправляются, менять их уже нельзя. */
+  readonly locked = input(false);
   readonly decided = output<ItemDecision>();
   readonly offersAccepted = output();
 

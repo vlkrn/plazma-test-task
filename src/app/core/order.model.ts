@@ -45,6 +45,9 @@ export interface Revision {
   readonly comment: string;
 }
 
+/** Ответы покупателя по номерам позиций: `true` — согласен, `false` — нужно искать дальше. */
+export type Decisions = ReadonlyMap<number, boolean>;
+
 export interface Order {
   readonly number: string;
   readonly stage: OrderStage;

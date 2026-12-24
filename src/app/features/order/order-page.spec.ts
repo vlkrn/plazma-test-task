@@ -2,21 +2,29 @@ import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import { routes } from '../../app.routes';
 import { createOrder } from '../../core/order.fixture';
 import { Order } from '../../core/order.model';
 import { OrderRepository } from '../../core/order-repository';
 import { InvoicePdf } from './invoice-pdf';
+import { cancelOrder, submitDecision } from './order-status';
+
+/** Отвечает сразу, без имитации задержки. */
+const server: Pick<OrderRepository, 'submitDecision' | 'cancel'> = {
+  submitDecision: (order, decisions, comment) => of(submitDecision(order, decisions, comment)),
+  cancel: (order) => of(cancelOrder(order)),
+};
 
 async function openPage(
   get: () => Observable<Order | null> = () => of(createOrder()),
   url = '/orders/853933',
+  actions: Partial<typeof server> = {},
 ): Promise<HTMLElement> {
   TestBed.configureTestingModule({
     providers: [
       provideRouter(routes, withComponentInputBinding()),
-      { provide: OrderRepository, useValue: { get, list: () => of([]) } },
+      { provide: OrderRepository, useValue: { ...server, ...actions, get, list: () => of([]) } },
     ],
   });
   const harness = await RouterTestingHarness.create(url);
@@ -203,6 +211,96 @@ describe('Решение покупателя', () => {
   });
 });
 
+describe('Отправка действий покупателя', () => {
+  const url = '/orders/853933?state=decision';
+  const status = (page: HTMLElement) => textOf(page.querySelector('app-status-card h2'));
+  const submitButton = (page: HTMLElement) =>
+    page.querySelector<HTMLButtonElement>('app-decision-panel .submit');
+
+  async function refuseFirst(page: HTMLElement): Promise<void> {
+    buttonByText(page, 'Подходит всё')?.click();
+    answer(page, 1, false);
+    answer(page, 10, true);
+    await vi.waitFor(() => {
+      expect(textOf(submitButton(page))).toBe('Вернуть на уточнение');
+    });
+  }
+
+  it('пока ответ отправляется, блокирует форму и не отправляет его дважды', async () => {
+    const response = new Subject<Order>();
+    const submit = vi.fn<OrderRepository['submitDecision']>(() => response);
+    const page = await openPage(undefined, url, { submitDecision: submit });
+    await refuseFirst(page);
+
+    submitButton(page)?.click();
+    submitButton(page)?.click();
+    await vi.waitFor(() => {
+      expect(textOf(submitButton(page))).toBe('Отправляем…');
+    });
+    submitButton(page)?.click();
+    buttonByText(page, 'Отменить заявку')?.click();
+
+    expect(submit).toHaveBeenCalledOnce();
+    expect(document.querySelector('app-cancel-dialog')).toBeNull();
+    expect(page.querySelector<HTMLInputElement>('[data-decision="1"] input')?.disabled).toBe(true);
+    expect(status(page)).toBe('Проверьте предложение');
+
+    const [order, decisions, comment] = submit.mock.calls[0];
+    response.next(submitDecision(order, decisions, comment));
+    await vi.waitFor(() => {
+      expect(status(page)).toBe('Уточняем предложение');
+    });
+  });
+
+  it('после ошибки сохраняет ответы с комментарием и позволяет повторить', async () => {
+    const log = vi.spyOn(console, 'error').mockReturnValue();
+    const submit = vi
+      .fn(server.submitDecision)
+      .mockReturnValueOnce(throwError(() => new Error('сеть')));
+    const page = await openPage(undefined, url, { submitDecision: submit });
+    await refuseFirst(page);
+    const comment = page.querySelector('textarea');
+    if (comment) {
+      comment.value = 'Нужен другой цвет';
+      comment.dispatchEvent(new Event('input'));
+    }
+
+    submitButton(page)?.click();
+    await vi.waitFor(() => {
+      expect(textOf(page.querySelector('app-decision-panel [role=alert]'))).toContain(
+        'Не удалось отправить ответ',
+      );
+    });
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
+    expect(status(page)).toBe('Проверьте предложение');
+
+    submitButton(page)?.click();
+    await vi.waitFor(() => {
+      expect(status(page)).toBe('Уточняем предложение');
+    });
+    expect(textOf(page.querySelector('app-status-card'))).toContain('Нужен другой цвет');
+    expect(submit.mock.calls[1].slice(1)).toEqual(submit.mock.calls[0].slice(1));
+  });
+
+  it('не применяет ответ, если за это время открыли другое состояние', async () => {
+    const response = new Subject<Order>();
+    const page = await openPage(undefined, url, { submitDecision: () => response });
+    await refuseFirst(page);
+    submitButton(page)?.click();
+
+    await TestBed.inject(Router).navigateByUrl('/orders/853933?state=paid');
+    await vi.waitFor(() => {
+      expect(status(page)).toBe('Оплата получена, готовим отгрузку');
+    });
+    response.next(createOrder({ stage: 'cancelled' }));
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(status(page)).toBe('Оплата получена, готовим отгрузку');
+    expect(TestBed.inject(Router).url).toContain('state=paid');
+  });
+});
+
 describe('Отгрузка', () => {
   it('показывает, что отгружено, а что ещё ждёт', async () => {
     const page = await openPage(undefined, '/orders/853933?state=shipping');
@@ -232,6 +330,27 @@ describe('Отмена заявки', () => {
     await vi.waitFor(() => {
       expect(heading()).toBe('Заявка отменена');
     });
+  });
+
+  it('после ошибки оставляет заявку прежней и сообщает об этом', async () => {
+    const log = vi.spyOn(console, 'error').mockReturnValue();
+    const page = await openPage(undefined, undefined, {
+      cancel: () => throwError(() => new Error('сеть')),
+    });
+
+    buttonByText(page, 'Отменить заявку')?.click();
+    await TestBed.inject(ApplicationRef).whenStable();
+    const dialog = document.querySelector('app-cancel-dialog') ?? document;
+    buttonByText(dialog, 'Отменить заявку')?.click();
+
+    await vi.waitFor(() => {
+      expect(textOf(page.querySelector('.cancel [role=alert]'))).toContain(
+        'Не удалось отменить заявку',
+      );
+    });
+    expect(textOf(page.querySelector('app-status-card h2'))).toBe('Подбираем товары');
+    expect(buttonByText(page, 'Отменить заявку')?.getAttribute('aria-disabled')).not.toBe('true');
+    log.mockRestore();
   });
 
   it('недоступна после оплаты', async () => {

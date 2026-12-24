@@ -42,6 +42,10 @@
   font-weight: 600;
 }
 
+.error-failed {
+  color: var(--color-danger);
+}
+
 .submit {
   width: 100%;
   margin-top: var(--space-4);

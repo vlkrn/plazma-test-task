@@ -38,6 +38,7 @@
       id="decision-comment"
       rows="3"
       maxlength="500"
+      [readOnly]="locked()"
       [value]="comment()"
       (input)="comment.set(field.value)"
     ></textarea>
@@ -47,12 +48,27 @@
 <div role="alert">
   @if (showUnanswered() && summary().unanswered.length > 0) {
     <p class="error">Осталось ответить: {{ unanswered() }}.</p>
+  } @else if (sendState() === 'failed') {
+    <p class="error error-failed">
+      Не удалось отправить ответ. Ваши ответы сохранены: проверьте подключение к интернету и
+      попробуйте ещё раз.
+    </p>
   }
 </div>
 
 @if (!summary().nothingToOrder) {
-  <button matButton="filled" class="submit" type="button" (click)="submit()">
-    @if (hasRefusal()) {
+  <button
+    matButton="filled"
+    class="submit"
+    type="button"
+    disabledInteractive
+    [disabled]="locked()"
+    [attr.aria-busy]="sendState() === 'pending'"
+    (click)="submit()"
+  >
+    @if (sendState() === 'pending') {
+      Отправляем…
+    } @else if (hasRefusal()) {
       Вернуть на уточнение
     } @else {
       {{ hasOffers() ? 'Согласовать предложение' : 'Отправить ответ' }}
