@@ -1,7 +1,7 @@
 <section aria-labelledby="total-title">
   <h2 id="total-title" class="title">Итог</h2>
   @if (total().kopecks !== null) {
-    <p class="amount">{{ total().kopecks! | money }}</p>
+    <p class="amount" [class.amount-long]="longAmount()">{{ total().kopecks! | money }}</p>
   }
   <p class="caption">{{ total().caption }}</p>
   @if (total().note; as note) {

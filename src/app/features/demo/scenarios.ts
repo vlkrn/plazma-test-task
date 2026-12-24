@@ -1,4 +1,4 @@
-import { Order } from '../../core/order.model';
+import { Order, OrderItem } from '../../core/order.model';
 import {
   cancelOrder,
   confirmPayment,
@@ -27,15 +27,21 @@ export type ScenarioId = (typeof SCENARIOS)[number]['id'];
 
 export const DEFAULT_SCENARIO: ScenarioId = 'matching';
 
+const AGREED_SCENARIOS: readonly ScenarioId[] = ['approved', 'paid', 'shipping', 'completed'];
+
 export function parseScenario(value: unknown): ScenarioId {
   return SCENARIOS.find((scenario) => scenario.id === value)?.id ?? DEFAULT_SCENARIO;
 }
 
 /**
  * Приводит загруженную заявку к нужному состоянию теми же переходами, что и в реальной работе,
- * поэтому показать недостижимое состояние нельзя.
+ * поэтому показать недостижимое состояние нельзя: вместо него будет ближайшее возможное.
  */
 export function applyScenario(loaded: Order, scenario: ScenarioId): Order {
+  // Без подобранных товаров согласовывать, оплачивать и отгружать нечего.
+  if (AGREED_SCENARIOS.includes(scenario) && pricedItems(loaded).length === 0) {
+    return requestDecision(loaded);
+  }
   switch (scenario) {
     case 'received':
       return {
@@ -48,13 +54,13 @@ export function applyScenario(loaded: Order, scenario: ScenarioId): Order {
     case 'decision':
       return requestDecision(loaded);
     case 'revision':
-      return answer(loaded, false);
+      return refuseSomething(loaded);
     case 'approved':
-      return answer(loaded, true);
+      return answer(loaded, () => true);
     case 'paid':
-      return confirmPayment(answer(loaded, true));
+      return confirmPayment(answer(loaded, () => true));
     case 'shipping':
-      return shipNextBatch(applyScenario(loaded, 'paid'));
+      return shipPart(applyScenario(loaded, 'paid'));
     case 'completed': {
       const paid = applyScenario(loaded, 'paid');
       return shipItems(
@@ -74,21 +80,36 @@ export function scenarioOf(order: Order): ScenarioId {
   return isRevision(order) ? 'revision' : order.stage;
 }
 
-/** В одну партию попадают позиции с тем же сроком, что у первой неотгруженной. */
-function shipNextBatch(order: Order): Order {
+/**
+ * Первыми уходят позиции с тем же сроком, что у первой. Если срок у всех один, отгружаем только
+ * её, а заказ из одной позиции частями отгрузить нельзя.
+ */
+function shipPart(order: Order): Order {
   const waiting = waitingItems(order);
-  const batch = waiting.filter((item) => item.offer?.shippingEta === waiting[0].offer?.shippingEta);
+  if (waiting.length === 1) {
+    return order;
+  }
+  const sameEta = waiting.filter(
+    (item) => item.offer?.shippingEta === waiting[0].offer?.shippingEta,
+  );
+  const batch = sameEta.length < waiting.length ? sameEta : [waiting[0]];
   return shipItems(
     order,
     batch.map((item) => item.id),
   );
 }
 
-/** Покупатель согласен с подобранными товарами; `withoutMissing` — и с заказом без ненайденных. */
-function answer(loaded: Order, withoutMissing: boolean): Order {
+/** Покупатель просит искать ненайденное дальше, а если найдено всё, отказывается от последнего. */
+function refuseSomething(loaded: Order): Order {
+  const allFound = pricedItems(loaded).length === loaded.items.length;
+  const lastId = loaded.items.at(-1)?.id;
+  if (lastId === undefined) {
+    return loaded;
+  }
+  return answer(loaded, (item) => (allFound ? item.id !== lastId : item.status === 'matched'));
+}
+
+function answer(loaded: Order, accepts: (item: OrderItem) => boolean): Order {
   const offer = requestDecision(loaded);
-  return submitDecision(
-    offer,
-    new Map(offer.items.map((item) => [item.id, item.status === 'matched' || withoutMissing])),
-  );
+  return submitDecision(offer, new Map(offer.items.map((item) => [item.id, accepts(item)])));
 }

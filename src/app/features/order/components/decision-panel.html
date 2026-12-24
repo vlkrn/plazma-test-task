@@ -17,6 +17,11 @@
         <p>Новая сумма появится после подбора, а нынешний счёт станет неактуальным.</p>
       }
     }
+  } @else if (summary().nothingToOrder) {
+    <p>
+      В заказе не останется ни одного товара. Выберите «Искать дальше» хотя бы у одной позиции или
+      отмените заявку.
+    </p>
   } @else if (summary().unanswered.length === 0) {
     <p>
       Согласуем заказ на <strong class="amount">{{ summary().kopecks | money }}</strong> и откроем
@@ -45,6 +50,12 @@
   }
 </div>
 
-<button matButton="filled" class="submit" type="button" (click)="submit()">
-  {{ hasRefusal() ? 'Вернуть на уточнение' : 'Согласовать предложение' }}
-</button>
+@if (!summary().nothingToOrder) {
+  <button matButton="filled" class="submit" type="button" (click)="submit()">
+    @if (hasRefusal()) {
+      Вернуть на уточнение
+    } @else {
+      {{ hasOffers() ? 'Согласовать предложение' : 'Отправить ответ' }}
+    }
+  </button>
+}

@@ -2,7 +2,7 @@ import { Component, computed, input, output, signal } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MoneyPipe } from '../../../core/money';
 import { Order } from '../../../core/order.model';
-import { Decisions, listItems, summarizeDecisions } from '../order-status';
+import { Decisions, listItems, pricedItems, summarizeDecisions } from '../order-status';
 
 @Component({
   selector: 'app-decision-panel',
@@ -25,6 +25,7 @@ export class DecisionPanel {
   );
   protected readonly unanswered = computed(() => listItems(this.summary().unanswered));
   protected readonly refused = computed(() => listItems(this.summary().refused));
+  protected readonly hasOffers = computed(() => pricedItems(this.order()).length > 0);
   protected readonly hasRefusal = computed(() => this.summary().refused.length > 0);
 
   protected submit(): void {

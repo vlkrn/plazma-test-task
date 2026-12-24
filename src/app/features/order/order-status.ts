@@ -60,6 +60,9 @@ export function submitDecision(order: Order, decisions: Decisions, comment = '')
     status: statusAfterDecision(item.status, decisions.get(item.id) === true),
   }));
   const allAccepted = order.items.every((item) => decisions.get(item.id));
+  if (allAccepted && pricedItems(order).length === 0) {
+    throw new Error('Нельзя согласовать заказ, в котором нет ни одного товара');
+  }
 
   return allAccepted
     ? { ...moveTo(order, 'approved'), payment: 'awaiting', items }
@@ -159,6 +162,8 @@ export interface DecisionSummary {
   readonly kopecks: number;
   /** Отказ от товара со счётом делает этот счёт неактуальным. */
   readonly invoiceAffected: boolean;
+  /** Искать дальше не просят, а товаров в заказе нет: согласовывать нечего. */
+  readonly nothingToOrder: boolean;
 }
 
 /** К чему приведут ответы, которые покупатель уже выбрал, но ещё не отправил. */
@@ -168,11 +173,14 @@ export function summarizeDecisions(order: Order, decisions: Decisions): Decision
     (sum, item) => sum + (item.offer?.lineTotalKopecks ?? 0),
     0,
   );
+  const unanswered = order.items.filter((item) => !decisions.has(item.id));
   return {
-    unanswered: order.items.filter((item) => !decisions.has(item.id)),
+    unanswered,
     refused,
     kopecks: totalKopecks(order) - refusedKopecks,
     invoiceAffected: refused.some((item) => item.status === 'matched'),
+    nothingToOrder:
+      unanswered.length === 0 && refused.length === 0 && pricedItems(order).length === 0,
   };
 }
 
@@ -225,7 +233,6 @@ export interface StatusView {
 const NO_ACTION = 'Сейчас ничего делать не нужно.';
 
 export function describeStatus(order: Order): StatusView {
-  const total = order.items.length;
   const unresolved = unresolvedItems(order);
 
   switch (order.stage) {
@@ -253,19 +260,29 @@ export function describeStatus(order: Order): StatusView {
       return {
         tone: 'progress',
         title: 'Подбираем товары',
-        explanation: `Уже подобрали ${pricedItems(order).length} из ${total}. Ищем ${nameItems(unresolved)}.`,
+        explanation: describeMatching(order, unresolved),
         next: 'Закончим подбор и попросим вас проверить предложение.',
         action: NO_ACTION,
         actionRequired: false,
       };
 
     case 'decision':
+      if (pricedItems(order).length === 0) {
+        return {
+          tone: 'action',
+          title: 'Товары найти не удалось',
+          explanation: order.revision
+            ? 'Мы искали ещё раз, но подходящих товаров не нашли.'
+            : 'Мы не нашли ни одного товара из вашей заявки.',
+          next: 'Если попросите искать дальше, продолжим подбор. Если товары больше не нужны, заявку можно отменить.',
+          action: 'Отметьте, какие позиции искать дальше, или отмените заявку.',
+          actionRequired: true,
+        };
+      }
       return {
         tone: 'action',
         title: 'Проверьте предложение',
-        explanation: order.revision
-          ? `Мы искали ещё раз, но другого варианта не нашли. Предложение осталось прежним: ${pricedItems(order).length} из ${total} позиций.`
-          : `Подобрали ${pricedItems(order).length} из ${total}. Не удалось найти ${nameItems(unresolved)}.`,
+        explanation: describeOffer(order, unresolved),
         next: 'Если всё подходит, согласуем заказ и можно будет оплатить счёт. Если нет, продолжим подбор.',
         action: 'Ответьте по каждой позиции: подходит она или нет.',
         actionRequired: true,
@@ -324,6 +341,26 @@ export function describeStatus(order: Order): StatusView {
         actionRequired: false,
       };
   }
+}
+
+function describeMatching(order: Order, unresolved: readonly OrderItem[]): string {
+  const priced = pricedItems(order).length;
+  if (priced === 0) {
+    return 'Ищем все товары из вашей заявки. Пока ничего не подобрали.';
+  }
+  return unresolved.length === 0
+    ? `Подобрали все товары (${priced}) и готовим предложение.`
+    : `Уже подобрали ${priced} из ${order.items.length}. Ищем ${nameItems(unresolved)}.`;
+}
+
+function describeOffer(order: Order, unresolved: readonly OrderItem[]): string {
+  const priced = pricedItems(order).length;
+  if (order.revision) {
+    return `Мы искали ещё раз, но другого варианта не нашли. Предложение осталось прежним: ${priced} ${outOfItems(order)}.`;
+  }
+  return unresolved.length === 0
+    ? `Подобрали все товары из вашей заявки (${priced}).`
+    : `Подобрали ${priced} из ${order.items.length}. Не удалось найти ${nameItems(unresolved)}.`;
 }
 
 export type StepState = 'done' | 'current' | 'upcoming';
@@ -394,7 +431,7 @@ export function describeTotal(order: Order): TotalView {
     ? order.items.filter((item) => item.status !== 'matched')
     : unresolvedItems(order);
   const kopecks = totalKopecks(order);
-  const partial = `за ${priced} из ${order.items.length} позиций`;
+  const partial = `за ${priced} ${outOfItems(order)}`;
 
   if (others.length === 0) {
     return { kopecks, caption: `за все позиции (${priced})`, note: null };
@@ -481,7 +518,10 @@ export function invoiceStatus(order: Order): InvoiceStatus {
     case 'completed':
       return 'paid';
     default:
-      return order.items.some((item) => item.status === 'rejected') ? 'outdated' : 'preliminary';
+      if (order.items.some((item) => item.status === 'rejected')) {
+        return 'outdated';
+      }
+      return pricedItems(order).length > 0 ? 'preliminary' : 'unavailable';
   }
 }
 
@@ -526,6 +566,13 @@ export function formatEta(eta: string): string {
 export function listItems(items: readonly OrderItem[]): string {
   const ids = items.map((item) => item.id).join(', ');
   return `${items.length > 1 ? 'позиции' : 'позиция'} ${ids}`;
+}
+
+/** «из 10 позиций» или «из 21 позиции». */
+function outOfItems(order: Order): string {
+  const total = order.items.length;
+  const singular = total % 10 === 1 && total % 100 !== 11;
+  return `из ${total} ${singular ? 'позиции' : 'позиций'}`;
 }
 
 /** Одну позицию называем полностью, несколько — перечисляем номерами. */

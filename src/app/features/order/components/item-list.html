@@ -3,11 +3,12 @@
   <p class="count">{{ progress() }}</p>
 </div>
 
-@if (deciding()) {
+@if (deciding() && hasOffers()) {
   <div class="quick">
     <p>
-      Отметьте ответ у каждой позиции. «Подходит всё» примет сразу все предложенные товары, а по
-      ненайденным нужен отдельный ответ.
+      Отметьте ответ у каждой позиции. «Подходит всё» примет сразу все предложенные товары{{
+        hasMissing() ? ', а по ненайденным нужен отдельный ответ' : ''
+      }}.
     </p>
     <button matButton="outlined" type="button" (click)="offersAccepted.emit()">Подходит всё</button>
   </div>
@@ -59,7 +60,7 @@
               <p class="meta">Отгрузка: {{ row.eta }}</p>
             }
           </div>
-          @if (row.status === 'notFound') {
+          @if (row.status === 'notFound' && hasOffers()) {
             <p class="proposal">Предлагаем оформить заказ без этой позиции.</p>
           }
           @if (deciding()) {
@@ -71,7 +72,7 @@
               (change)="decided.emit({ itemId: row.id, accepted: $event.value === true })"
             >
               <mat-radio-button [value]="true">
-                {{ row.offer ? 'Подходит' : 'Заказать без неё' }}
+                {{ row.offer ? 'Подходит' : hasOffers() ? 'Заказать без неё' : 'Больше не искать' }}
               </mat-radio-button>
               <mat-radio-button [value]="false">
                 {{ row.offer ? 'Не подходит' : 'Искать дальше' }}

@@ -15,8 +15,8 @@ const TEXT = '#14202e';
 const TEXT_MUTED = '#4a5a6c';
 const BORDER = '#d9e1ea';
 const HEADER_FILL = '#e8f1fa';
-/** Отделяет срок от суммы, выровненной по правому краю. */
-const ETA_MARGIN: [number, number, number, number] = [8, 0, 0, 0];
+/** Разделяет соседние колонки: их содержимое выровнено по разным краям. */
+const COLUMN_GAP: [number, number, number, number] = [8, 0, 0, 0];
 
 /** Описание счёта для pdfmake: те же позиции, цены и итог, что в таблице на странице. */
 export function createInvoiceDocument(order: Order): TDocumentDefinitions {
@@ -94,19 +94,22 @@ function itemsTable(order: Order): Content {
   const header: TableCell[] = [
     { text: '№' },
     { text: 'Товар' },
-    { text: 'Кол-во', alignment: 'right' },
-    { text: 'Цена', alignment: 'right' },
-    { text: 'Сумма', alignment: 'right' },
-    { text: 'Срок отгрузки', margin: ETA_MARGIN },
+    { text: 'Кол-во', alignment: 'right', margin: COLUMN_GAP },
+    { text: 'Цена', alignment: 'right', margin: COLUMN_GAP },
+    { text: 'Сумма', alignment: 'right', margin: COLUMN_GAP },
+    { text: 'Срок отгрузки', margin: COLUMN_GAP },
   ];
 
   return {
     table: {
       headerRows: 1,
       dontBreakRows: true,
-      widths: [16, '*', 40, 52, 58, 100],
+      // Числовые колонки подстраиваются под суммы: на фиксированной ширине крупные разрываются.
+      widths: ['auto', '*', 'auto', 'auto', 'auto', 100],
       body: [
-        header.map((cell) => Object.assign(cell, { bold: true, fillColor: HEADER_FILL })),
+        header.map((cell) =>
+          Object.assign(cell, { bold: true, noWrap: true, fillColor: HEADER_FILL }),
+        ),
         ...pricedItems(order).flatMap(itemRow),
       ],
     },
@@ -128,12 +131,12 @@ function itemRow({ id, offer, quantity, unit }: OrderItem): TableCell[][] {
     [
       { text: String(id) },
       { text: keepUnits(offer.name) },
-      { text: quantityText(quantity, unit), alignment: 'right' },
-      { text: formatMoney(offer.unitPriceKopecks), alignment: 'right' },
-      { text: formatMoney(offer.lineTotalKopecks), alignment: 'right' },
+      { text: quantityText(quantity, unit), alignment: 'right', margin: COLUMN_GAP },
+      { text: formatMoney(offer.unitPriceKopecks), alignment: 'right', margin: COLUMN_GAP },
+      { text: formatMoney(offer.lineTotalKopecks), alignment: 'right', margin: COLUMN_GAP },
       {
         text: offer.shippingEta ? formatEta(offer.shippingEta) : 'Уточняется',
-        margin: ETA_MARGIN,
+        margin: COLUMN_GAP,
       },
     ],
   ];

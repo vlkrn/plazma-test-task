@@ -1,6 +1,6 @@
 import { Component, Injector, computed, inject, input, linkedSignal } from '@angular/core';
 import { MatButton } from '@angular/material/button';
-import { MoneyPipe } from '../../../core/money';
+import { MoneyPipe, formatMoney } from '../../../core/money';
 import { Order } from '../../../core/order.model';
 import { Badge, BadgeTone } from '../../../shared/ui/badge';
 import { Icon } from '../../../shared/ui/icon';
@@ -25,6 +25,10 @@ export class OrderSummary {
   readonly order = input.required<Order>();
 
   protected readonly total = computed(() => describeTotal(this.order()));
+  /** Суммы от десятков миллионов с копейками не помещаются в боковой блок крупным шрифтом. */
+  protected readonly longAmount = computed(
+    () => formatMoney(this.total().kopecks ?? 0).length > 12,
+  );
   protected readonly invoice = computed(() => describeInvoice(this.order()));
   protected readonly invoiceTone = computed(() => INVOICE_TONES[this.invoice().status]);
 

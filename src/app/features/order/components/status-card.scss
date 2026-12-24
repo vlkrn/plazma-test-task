@@ -49,12 +49,14 @@
 
 .progress {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.1875rem;
   margin-top: var(--space-4);
 }
 
 .segment {
-  flex: 1;
+  /* В длинной заявке сегменты переходят на новую строку, а не выходят за карточку. */
+  flex: 1 0 0.5rem;
   height: 0.5rem;
   border: 1px dashed var(--color-border-strong);
   border-radius: 0.125rem;

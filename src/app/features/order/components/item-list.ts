@@ -13,6 +13,7 @@ import {
   formatEta,
   isAgreed,
   isShipmentTracked,
+  pricedItems,
 } from '../order-status';
 
 export interface ItemDecision {
@@ -50,6 +51,10 @@ export class ItemList {
     ['matching', 'decision'].includes(this.order().stage),
   );
 
+  protected readonly hasOffers = computed(() => pricedItems(this.order()).length > 0);
+  protected readonly hasMissing = computed(() =>
+    this.order().items.some((item) => item.status === 'notFound'),
+  );
   protected readonly progress = computed(() => describeProgress(this.order()));
   protected readonly agreed = computed(() => isAgreed(this.order()));
   protected readonly shipmentTracked = computed(() => isShipmentTracked(this.order()));
