@@ -14,8 +14,6 @@ export interface OrderDto {
   };
   readonly invoice: {
     readonly number: string;
-    readonly filename: string;
-    readonly url: string;
     readonly note: string;
   };
   readonly items: readonly OrderItemDto[];
@@ -34,11 +32,14 @@ export interface OrderItemDto {
   readonly status: 'matched' | 'pending';
 }
 
+/** В `order.json` поставщика нет: название взято из счёта, приложенного к данным. */
+const SUPPLIER_NAME = 'ООО Учебный поставщик';
+
 /**
  * Переводит учебные данные в модель кабинета. В `order.json` часть позиций ещё ждёт подбора,
  * поэтому заявка находится на этапе `matching`, а `unpaid` означает, что платить пока рано.
  */
-export function toOrder(dto: OrderDto, baseUrl: string): Order {
+export function toOrder(dto: OrderDto): Order {
   return {
     number: dto.number,
     stage: 'matching',
@@ -55,16 +56,10 @@ export function toOrder(dto: OrderDto, baseUrl: string): Order {
     },
     invoice: {
       number: dto.invoice.number,
-      filename: dto.invoice.filename,
-      url: resolveAssetUrl(dto.invoice.url, baseUrl),
+      supplierName: SUPPLIER_NAME,
       note: dto.invoice.note,
     },
   };
-}
-
-/** Путь из данных начинается с «/», но приложение может быть размещено в подпапке. */
-export function resolveAssetUrl(path: string, baseUrl: string): string {
-  return new URL(path.replace(/^\/+/, ''), baseUrl).href;
 }
 
 function toOrderItem(dto: OrderItemDto): OrderItem {

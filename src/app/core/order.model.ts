@@ -38,9 +38,7 @@ export interface Payer {
 
 export interface Invoice {
   readonly number: string;
-  readonly filename: string;
-  /** Готовая ссылка с учётом базового адреса приложения. */
-  readonly url: string;
+  readonly supplierName: string;
   readonly note: string;
 }
 

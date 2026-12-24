@@ -7,6 +7,7 @@ import { routes } from '../../app.routes';
 import { createOrder } from '../../core/order.fixture';
 import { Order } from '../../core/order.model';
 import { OrderRepository } from '../../core/order-repository';
+import { InvoicePdf } from './invoice-pdf';
 
 async function openPage(
   get: () => Observable<Order | null> = () => of(createOrder()),
@@ -44,8 +45,7 @@ describe('OrderPage', () => {
     expect(textOf(page.querySelector('app-order-summary'))).toContain('131 786 ₽');
     expect(page.querySelectorAll('tbody tr')).toHaveLength(10);
 
-    const link = page.querySelector<HTMLAnchorElement>('a[download]');
-    expect(link?.href).toBe('https://example.com/materials/invoice-demo.pdf');
+    expect(buttonByText(page, 'Скачать счёт (PDF)')).toBeDefined();
   });
 
   it('не показывает позицию 10 бесплатной', async () => {
@@ -72,6 +72,46 @@ describe('OrderPage', () => {
     buttonByText(page, 'Повторить')?.click();
     await vi.waitFor(() => {
       expect(textOf(page)).toContain('Подбираем товары');
+    });
+  });
+});
+
+describe('Скачивание счёта', () => {
+  const label = 'Скачать счёт (PDF)';
+
+  it('формирует счёт по заявке в её текущем состоянии', async () => {
+    const page = await openPage(undefined, '/orders/853933?state=approved');
+    const download = vi.spyOn(TestBed.inject(InvoicePdf), 'download').mockResolvedValue();
+
+    buttonByText(page, label)?.click();
+
+    await vi.waitFor(() => {
+      expect(download).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ number: '853933', stage: 'approved' }),
+      );
+    });
+  });
+
+  it('после ошибки сообщает о ней и позволяет повторить', async () => {
+    const page = await openPage();
+    const download = vi
+      .spyOn(TestBed.inject(InvoicePdf), 'download')
+      .mockRejectedValueOnce(new Error('сеть'))
+      .mockResolvedValue();
+    const log = vi.spyOn(console, 'error').mockReturnValue();
+    const alert = () => page.querySelector('app-order-summary [role=alert]');
+
+    buttonByText(page, label)?.click();
+    await vi.waitFor(() => {
+      expect(textOf(alert())).toContain('Не удалось подготовить счёт');
+    });
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
+
+    buttonByText(page, label)?.click();
+    await vi.waitFor(() => {
+      expect(download).toHaveBeenCalledTimes(2);
+      expect(alert()).toBeNull();
     });
   });
 });
@@ -114,7 +154,7 @@ describe('Решение покупателя', () => {
     expect(status(page)).toBe('Уточняем предложение');
     expect(summary).toContain('115 482 ₽');
     expect(summary).toContain('Неактуален');
-    expect(page.querySelector('a[download]')).toBeNull();
+    expect(buttonByText(page, 'Скачать счёт (PDF)')).toBeUndefined();
   });
 
   it('не отправляет неполный ответ и называет пропущенные позиции', async () => {

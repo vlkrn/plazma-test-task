@@ -16,15 +16,23 @@
   </div>
   <p class="hint">{{ invoice().hint }}</p>
   @if (invoice().downloadable) {
-    <a
+    <button
       matButton="filled"
       class="download"
-      [href]="order().invoice.url"
-      [download]="order().invoice.filename"
+      type="button"
+      disabledInteractive
+      [disabled]="download() === 'pending'"
+      [attr.aria-busy]="download() === 'pending'"
+      (click)="downloadInvoice()"
     >
       <app-icon name="download" />
-      Скачать счёт (PDF)
-    </a>
+      {{ download() === 'pending' ? 'Готовим счёт…' : 'Скачать счёт (PDF)' }}
+    </button>
+    @if (download() === 'failed') {
+      <p class="error" role="alert">
+        Не удалось подготовить счёт. Проверьте подключение к интернету и попробуйте ещё раз.
+      </p>
+    }
     <p class="training">№ {{ order().invoice.number }}. {{ order().invoice.note }}</p>
   }
 </section>

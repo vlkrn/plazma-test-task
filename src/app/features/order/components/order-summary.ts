@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, Injector, computed, inject, input, linkedSignal } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MoneyPipe } from '../../../core/money';
 import { Order } from '../../../core/order.model';
@@ -27,4 +27,29 @@ export class OrderSummary {
   protected readonly total = computed(() => describeTotal(this.order()));
   protected readonly invoice = computed(() => describeInvoice(this.order()));
   protected readonly invoiceTone = computed(() => INVOICE_TONES[this.invoice().status]);
+
+  /** Новое состояние заявки сбрасывает сообщение о прежней неудаче. */
+  protected readonly download = linkedSignal<Order, 'idle' | 'pending' | 'failed'>({
+    source: this.order,
+    computation: () => 'idle',
+  });
+
+  private readonly injector = inject(Injector);
+
+  protected async downloadInvoice(): Promise<void> {
+    if (this.download() === 'pending') {
+      return;
+    }
+    this.download.set('pending');
+    try {
+      // Библиотека PDF большая, поэтому загружается только при скачивании. injectAsync не подходит:
+      // он запоминает неудачную загрузку, и повторить её после обрыва связи нельзя.
+      const { InvoicePdf } = await import('../invoice-pdf');
+      await this.injector.get(InvoicePdf).download(this.order());
+      this.download.set('idle');
+    } catch (error) {
+      console.error('Не удалось сформировать счёт', error);
+      this.download.set('failed');
+    }
+  }
 }

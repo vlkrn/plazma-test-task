@@ -517,6 +517,11 @@ export function describeItemStatus(status: ItemStatus, stage: OrderStage): ItemS
   return ITEM_STATUS_VIEWS[status];
 }
 
+/** «2-3 рабочих» → «2–3 рабочих»: диапазон с тире и без разрыва перед словом. */
+export function formatEta(eta: string): string {
+  return eta.replace(/(\d+)-(\d+) /, '$1–$2\u00a0');
+}
+
 /** «позиция 10» или «позиции 3, 10». */
 export function listItems(items: readonly OrderItem[]): string {
   const ids = items.map((item) => item.id).join(', ');

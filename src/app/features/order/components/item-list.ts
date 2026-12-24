@@ -10,6 +10,7 @@ import {
   Decisions,
   describeItemStatus,
   describeProgress,
+  formatEta,
   isAgreed,
   isShipmentTracked,
 } from '../order-status';
@@ -67,9 +68,4 @@ export class ItemList {
       .querySelector<HTMLInputElement>(`[data-decision="${itemId}"] input`)
       ?.focus();
   }
-}
-
-/** «2-3 рабочих» → «2–3 рабочих»: диапазон с тире и без разрыва перед словом. */
-function formatEta(eta: string): string {
-  return eta.replace(/(\d+)-(\d+) /, '$1–$2\u00a0');
 }

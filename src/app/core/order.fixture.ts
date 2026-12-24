@@ -6,5 +6,5 @@ import { Order } from './order.model';
 export const orderDto = orderJson as OrderDto & { readonly totalKopecks: number };
 
 export function createOrder(changes: Partial<Order> = {}): Order {
-  return { ...toOrder(orderDto, 'https://example.com/'), ...changes };
+  return { ...toOrder(orderDto), ...changes };
 }
